@@ -657,3 +657,189 @@ setTimeout(function(){
     }
   }catch(e){ if(window.console) console.error("games init", e); }
 }, 0);
+
+/* ===== 2) مدفع المصطلحات ===== */
+(function(){
+  const U = window.GM.utils, esc = U.esc;
+  let raf = 0;
+  function mount(hostEl, api){
+    hostEl.innerHTML = '<div class="gm-stage" style="height:calc(100vh - 175px);min-height:340px;max-height:640px"><canvas></canvas></div>';
+    const stage = hostEl.querySelector(".gm-stage"), cv = stage.querySelector("canvas");
+    const qbar = document.createElement("div"); qbar.className="gm-qbar"; qbar.style.display="none"; stage.appendChild(qbar);
+    let W=300,H=400,ctx=null;
+    function size(){
+      const r = stage.getBoundingClientRect();
+      W=Math.max(240,Math.round(r.width)); H=Math.max(300,Math.round(r.height));
+      const dpr=Math.min(2,window.devicePixelRatio||1);
+      cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+      ctx=cv.getContext("2d"); ctx.setTransform(dpr,0,0,dpr,0,0);
+    }
+    size();
+    const onResize=()=>size(); window.addEventListener("resize",onResize);
+    let bubbles=[], bullet=null, score=0, lives=3, timeLeft=60, mode="quiz", started=false, over=false;
+    let pool=[], pi=0, q=null, flash=0, flashBad=false, running=true, last=0, aim=-Math.PI/2, parts=[];
+    const cannon=()=>({x:W/2,y:H-26});
+    function drawHud(){
+      api.hud(api.pill("نقط "+score)+api.pill("❤".repeat(Math.max(0,lives)),"life")+
+        api.pill(Math.ceil(timeLeft)+"ث")+api.pill(mode==="quiz"?"أسئلة":"ساحة"));
+    }
+    function showQ(t,note,cls){
+      qbar.style.display="block"; qbar.setAttribute("dir","auto");
+      qbar.className="gm-qbar"+(cls?" "+cls:"");
+      qbar.innerHTML=esc(U.trunc(t,140))+(note?"<small>"+esc(U.trunc(note,120))+"</small>":"");
+    }
+    function build(){
+      const opts=U.shuffle([q.a].concat(q.wrong.slice(0,3))).slice(0,4);
+      bubbles=opts.map(function(t,i){
+        const w=Math.max(70,Math.min(W*0.44,26+t.length*7.5));
+        return {x:20+Math.random()*(W-40), y:90+i*(H-190)/4+Math.random()*10,
+          vx:(Math.random()<.5?-1:1)*(28+Math.random()*34), vy:(Math.random()-.5)*16,
+          w:w,h:34,t:t,ok:(t===q.a),dead:false};
+      });
+    }
+    function nextQ(){
+      if(!pool.length) return;
+      if(pi>=pool.length){ pool=U.shuffle(pool); pi=0; }
+      q=pool[pi++]; build(); showQ(q.q,"اضرب الإجابة الصح");
+    }
+    function reset(m){
+      mode=m; score=0; lives=3; timeLeft=60; over=false; started=true; bullet=null; parts=[]; q=null;
+      pool=U.shuffle(window.GM.pool().termq.concat(window.GM.pool().items)); pi=0; api.clearOverlay();
+      if(mode==="arcade"){
+        bubbles=[]; for(let i=0;i<5;i++) bubbles.push({x:20+Math.random()*(W-40),y:100+i*60,
+          vx:(Math.random()<.5?-1:1)*50,vy:(Math.random()-.5)*20,w:64,h:34,t:"",ok:true,dead:false});
+        qbar.style.display="none";
+      } else nextQ();
+      drawHud();
+    }
+    function fire(px,py){
+      if(!started||over) return;
+      const c=cannon(), dx=px-c.x, dy=py-c.y, d=Math.hypot(dx,dy)||1;
+      aim=Math.atan2(dy,dx);
+      bullet={x:c.x,y:c.y,vx:dx/d*780,vy:dy/d*780};
+    }
+    stage.addEventListener("pointerdown",function(e){
+      const r=stage.getBoundingClientRect(); fire(e.clientX-r.left, e.clientY-r.top);
+    },{passive:true});
+    const onKey=function(e){
+      if(e.key===" "||e.key==="Enter"){ e.preventDefault(); const b=bubbles.filter(x=>!x.dead)[0]; if(b) fire(b.x,b.y); }
+    };
+    window.addEventListener("keydown",onKey);
+    function pop(b,good){
+      b.dead=true;
+      for(let i=0;i<10;i++) parts.push({x:b.x,y:b.y,vx:(Math.random()-.5)*260,vy:(Math.random()-.5)*260,life:.6,c:good?"#34d399":"#f87171"});
+      if(mode==="arcade"){ score+=good?12:0; return; }
+      bubbles.forEach(function(x){ x.dead=true; });
+      if(good){
+        score+=30; flash=.35; flashBad=false; api.toast("صح ✓ "+b.t);
+        setTimeout(function(){ if(started&&!over) nextQ(); }, 350);
+      } else {
+        lives--; flash=.45; flashBad=true; api.toast("غلط",true);
+        showQ("✗ "+b.t+" — الصح: "+q.a, q.why||"", "warn");
+        if(lives<=0) gameOver();
+        else setTimeout(function(){ if(started&&!over) nextQ(); }, 1400);
+      }
+      drawHud();
+    }
+    function gameOver(){
+      over=true; started=false;
+      const res=api.award(score,{});
+      api.over({title:"خلصت الجولة", big:score,
+        line:(res.isNew?"<b>رقم قياسي جديد</b><br>":"")+"+"+res.gain+" نقطة في مستواك",
+        buttons:[{label:"العب تاني", fn:startMenu},{label:"الساحة", ghost:true, fn:function(){api.exit();}}]});
+    }
+    function startMenu(){
+      over=false; started=false; api.clearOverlay(); qbar.style.display="none"; drawHud();
+      api.over({title:"مدفع المصطلحات",
+        line:"سؤال في فوق، والمصطلحات بتطفو. دوس على الإجابة الصح في المدفع يضربها. 3 قلوب و60 ثانية.<br>كيبورد: مسافة تضرب أول مصطلح",
+        buttons:[{label:"بالأسئلة", fn:function(){reset("quiz");}},
+                 {label:"ساحة حرة", ghost:true, fn:function(){reset("arcade");}}]});
+    }
+    function update(dt){
+      if(!started||over) return;
+      timeLeft-=dt;
+      if(timeLeft<=0){ timeLeft=0; gameOver(); return; }
+      bubbles.forEach(function(b){
+        if(b.dead) return;
+        b.x+=b.vx*dt; b.y+=b.vy*dt;
+        if(b.x<b.w/2+4){ b.x=b.w/2+4; b.vx=Math.abs(b.vx); }
+        if(b.x>W-b.w/2-4){ b.x=W-b.w/2-4; b.vx=-Math.abs(b.vx); }
+        if(b.y<80){ b.y=80; b.vy=Math.abs(b.vy); }
+        if(b.y>H-70){ b.y=H-70; b.vy=-Math.abs(b.vy); }
+      });
+      if(bullet){
+        bullet.x+=bullet.vx*dt; bullet.y+=bullet.vy*dt;
+        for(let i=0;i<bubbles.length;i++){
+          const b=bubbles[i];
+          if(b.dead) continue;
+          if(Math.abs(bullet.x-b.x)<b.w/2+5 && Math.abs(bullet.y-b.y)<b.h/2+5){ pop(b,b.ok); bullet=null; break; }
+        }
+        if(bullet && (bullet.x<0||bullet.x>W||bullet.y<0||bullet.y>H)) bullet=null;
+      }
+      parts.forEach(function(p){ p.x+=p.vx*dt; p.y+=p.vy*dt; p.life-=dt; });
+      parts=parts.filter(p=>p.life>0);
+      if(flash>0) flash-=dt;
+      drawHud();
+    }
+    function rr(c,x,y,w,h,r){ r=Math.min(r,w/2,h/2); c.beginPath();
+      c.moveTo(x+r,y); c.lineTo(x+w-r,y); c.quadraticCurveTo(x+w,y,x+w,y+r);
+      c.lineTo(x+w,y+h-r); c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+      c.lineTo(x+r,y+h); c.quadraticCurveTo(x,y+h,x,y+h-r);
+      c.lineTo(x,y+r); c.quadraticCurveTo(x,y,x+r,y); c.closePath(); }
+    function draw(){
+      if(!ctx) return;
+      ctx.clearRect(0,0,W,H);
+      const g=ctx.createLinearGradient(0,0,0,H);
+      g.addColorStop(0,"#0a1224"); g.addColorStop(1,"#06101a");
+      ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+      const rg=ctx.createRadialGradient(W/2,H*0.75,10,W/2,H*0.75,W*0.9);
+      rg.addColorStop(0,"rgba(56,189,248,.12)"); rg.addColorStop(1,"rgba(56,189,248,0)");
+      ctx.fillStyle=rg; ctx.fillRect(0,0,W,H);
+      bubbles.forEach(function(b){
+        if(b.dead) return;
+        ctx.save();
+        ctx.fillStyle = mode==="arcade" ? "rgba(250,204,21,.18)" : "rgba(96,165,250,.20)";
+        ctx.strokeStyle = mode==="arcade" ? "rgba(250,204,21,.85)" : "rgba(147,197,253,.85)";
+        ctx.lineWidth=2;
+        rr(ctx,b.x-b.w/2,b.y-b.h/2,b.w,b.h,14); ctx.fill(); ctx.stroke();
+        ctx.fillStyle="#eaf1ff"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.direction="rtl";
+        let fs=12.5; ctx.font="800 "+fs+"px system-ui,sans-serif";
+        let t=b.t;
+        while(ctx.measureText(t).width>b.w-12 && fs>9){ fs-=1; ctx.font="800 "+fs+"px system-ui,sans-serif"; }
+        ctx.fillText(t,b.x,b.y+1);
+        ctx.restore();
+      });
+      const c=cannon();
+      ctx.save(); ctx.translate(c.x,c.y);
+      ctx.fillStyle="#1e293b"; ctx.strokeStyle="rgba(148,163,184,.5)"; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(0,0,17,Math.PI,0); ctx.fill(); ctx.stroke();
+      ctx.rotate(aim+Math.PI/2);
+      ctx.fillStyle="#38bdf8"; rr(ctx,-6,-30,12,30,5); ctx.fill();
+      ctx.restore();
+      if(bullet){
+        ctx.save(); ctx.fillStyle="#fbbf24"; ctx.shadowColor="#fbbf24"; ctx.shadowBlur=12;
+        ctx.beginPath(); ctx.arc(bullet.x,bullet.y,5,0,Math.PI*2); ctx.fill(); ctx.restore();
+      }
+      parts.forEach(function(p){ ctx.globalAlpha=Math.max(0,p.life/0.6); ctx.fillStyle=p.c; ctx.fillRect(p.x,p.y,3,3); ctx.globalAlpha=1; });
+      if(flash>0){ ctx.fillStyle=flashBad?"rgba(220,38,38,"+(flash*0.4)+")":"rgba(5,150,105,"+(flash*0.35)+")"; ctx.fillRect(0,0,W,H); }
+    }
+    function loop(ts){
+      if(!running) return;
+      const dt=last?Math.min(.05,(ts-last)/1000):0; last=ts;
+      update(dt); draw();
+      raf=requestAnimationFrame(loop);
+    }
+    raf=requestAnimationFrame(loop);
+    startMenu(); drawHud();
+    window.__cannonCleanup=function(){ running=false; cancelAnimationFrame(raf);
+      window.removeEventListener("keydown",onKey); window.removeEventListener("resize",onResize); };
+  }
+  window.GM.register({
+    id:"cannon", name:"مدفع المصطلحات",
+    icon:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="17" r="3"/><path d="M9.5 15 19 5.5"/><path d="M15 4h5v5"/><path d="M4 20h7"/></svg>',
+    desc:"مصطلحات بتطفو على الشاشة. سؤال في فوق، ودوس على الإجابة الصح — المدفع بيضربها.",
+    tags:["تصويب وسرعة","مصطلحات الدروس","ساحة حرة"],
+    mount: mount,
+    destroy: function(){ if(window.__cannonCleanup) window.__cannonCleanup(); }
+  });
+})();
