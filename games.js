@@ -53,13 +53,31 @@ function chalSubjects(){
   });
   return out;
 }
+function subCounts(sub){
+  const p = buildPool();
+  const items = p.items.filter(function(x){ return x.sub === sub; });
+  const terms = p.terms.filter(function(x){ return x.sub === sub; });
+  const gate = items.filter(function(it){
+    return it.q.length <= 120 && it.a.length <= 20 && it.wrong.filter(function(w){ return w.length <= 20; }).length >= 2;
+  });
+  return {items:items.length, terms:terms.length, gate:gate.length, termq:p.termq.filter(function(x){ return x.sub === sub; }).length};
+}
+function subOKFor(sub, id){
+  if(!sub) return false;
+  const c = subCounts(sub);
+  if(id === "runner") return c.gate >= 6;
+  if(id === "cannon") return (c.termq + c.gate) >= 6;
+  if(id === "memory" || id === "connect") return c.terms >= 6;
+  return false;
+}
 function chalToday(){
   const g = GS(); const d = dkey(new Date());
   if(g.chal && g.chal.d === d) return g.chal;
   const h = hashStr("chal-"+d);
   const subs = chalSubjects();
   const gm = GAMES.length ? GAMES[h % GAMES.length] : null;
-  const sb = subs.length ? subs[(h>>>9) % subs.length] : null;
+  const sb0 = subs.length ? subs[(h>>>9) % subs.length] : null;
+  const sb = (gm && sb0 && subOKFor(sb0.id, gm.id)) ? sb0 : null;
   g.chal = {d:d, id: gm ? gm.id : "", sub: sb ? sb.id : "", subAr: sb ? sb.ar : "", score:0, done:false};
   persist();
   return g.chal;
@@ -174,10 +192,8 @@ function poolView(){
   const p = buildPool();
   const sub = (window.GM && window.GM.day && window.GM.day.sub) || "";
   if(!sub) return p;
-  const f = function(arr){ return (arr||[]).filter(function(x){ return x.sub === sub; }); };
-  const out = {items:f(p.items), terms:f(p.terms), gate:f(p.gate), termq:f(p.termq)};
-  if(!out.items.length && !out.terms.length) return p;
-  return out;
+  const f = function(arr){ const x = (arr||[]).filter(function(it){ return it.sub === sub; }); return x.length ? x : (arr||[]); };
+  return {items:f(p.items), terms:f(p.terms), gate:f(p.gate), termq:f(p.termq)};
 }
 function questionMix(kind){
   const p = poolView();
