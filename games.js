@@ -181,6 +181,23 @@ const CSS = `
 .gm-mc.done{background:rgba(5,150,105,.75);border-color:transparent;opacity:.65;pointer-events:none}
 .gm-mc .bk{font-size:22px;opacity:.5}
 .gm-mc.en{font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr}
+.gm-track{position:relative;height:56px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);margin:6px 0 14px;overflow:hidden}
+.gm-zone{position:absolute;top:0;bottom:0;background:rgba(16,185,129,.5);border-left:2px solid #10b981;border-right:2px solid #10b981}
+.gm-marker{position:absolute;top:-3px;bottom:-3px;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 12px rgba(255,255,255,.9);border-radius:2px}
+.gm-tapzone{height:104px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:800;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .08s,background .15s}
+.gm-tapzone.ok{background:linear-gradient(135deg,#059669,#10b981)}
+.gm-tapzone.bad{background:linear-gradient(135deg,#b91c1c,#ef4444)}
+.gm-tapzone:active{transform:scale(.985)}
+.gm-tip{font-size:12px;opacity:.72;text-align:center;margin-top:12px;line-height:1.65}
+.gm-conn{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-bottom:6px}
+.gm-lines{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:visible}
+.gm-col{display:flex;flex-direction:column;gap:10px;position:relative;z-index:1}
+.gm-chip{min-height:52px;display:flex;align-items:center;justify-content:center;text-align:center;padding:9px 10px;border-radius:12px;font-size:12.5px;font-weight:700;line-height:1.4;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.18);cursor:pointer;transition:background .12s,border-color .12s,transform .1s;-webkit-tap-highlight-color:transparent;word-break:break-word}
+.gm-chip:active{transform:scale(.985)}
+.gm-chip.sel{background:rgba(37,99,235,.55);border-color:#60a5fa}
+.gm-chip.done{background:rgba(5,150,105,.45);border-color:#10b981;opacity:.85}
+.gm-chip.bad{background:rgba(185,28,28,.5);border-color:#ef4444}
+.gm-mid{display:flex;flex-direction:column;justify-content:center}
 `;
 
 /* ---------- nav + panel ---------- */
@@ -1055,6 +1072,7 @@ setTimeout(function(){
   css.textContent = `
 .gm-achgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 @media(min-width:680px){.gm-achgrid{grid-template-columns:repeat(5,1fr)}}
+@media(max-width:679px){.gm-achgrid{display:flex;overflow-x:auto;gap:8px;padding-bottom:6px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}.gm-ach{flex:0 0 106px;scroll-snap-align:start}}
 .gm-ach{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center;opacity:.55}
 .gm-ach.on{opacity:1;border-color:rgba(37,99,235,.45);box-shadow:var(--shadow)}
 .gm-ach.rare.on{border-color:rgba(217,119,6,.6);background:linear-gradient(180deg,rgba(251,191,36,.12),transparent)}
@@ -1070,4 +1088,291 @@ setTimeout(function(){
   document.head.appendChild(css);
   window.GM.ach = {check:check, stat:stat, html:html, list:ACH};
   setTimeout(function(){ try{ const f = check(); if(f.length) announce(f); }catch(e){} }, 400);
+})();
+
+/* ===== 4) ذاكرة المصطلحات — memory pairs ===== */
+(function(){
+  const U = window.GM.utils, esc = U.esc;
+  function mount(hostEl, api){
+    hostEl.innerHTML = '<div class="gm-dom"><div id="mmTop" class="gm-hud" style="justify-content:center;margin-bottom:10px"></div>'+
+      '<div class="gm-mem" id="mmGrid"></div></div>';
+    const top=hostEl.querySelector("#mmTop"), grid=hostEl.querySelector("#mmGrid");
+    let score=0, timeLeft=150, pairs=0, wrongs=0, open=[], lock=false, started=false, over=false, timer=0, terms=[];
+    function hud(){
+      top.innerHTML = api.pill("نقط "+score)+api.pill(Math.ceil(timeLeft)+"ث")+api.pill("أزواج "+pairs)+api.pill("غلط "+wrongs);
+    }
+    function pickTerms(){
+      const all = (window.GM.pool().terms||[]).filter(function(t){ return t.en.length<=22 && t.ar.length<=90; });
+      const sh = U.shuffle(all).slice(0,6);
+      return sh.length>=4 ? sh : U.shuffle(all).slice(0,4);
+    }
+    function deal(){
+      terms = pickTerms();
+      let cards = [];
+      terms.forEach(function(t,i){ cards.push({id:i, kind:"en", face:t.en}); cards.push({id:i, kind:"ar", face:t.ar}); });
+      cards = U.shuffle(cards);
+      open=[]; lock=false;
+      grid.innerHTML = cards.map(function(c,k){
+        return '<div class="gm-mc" data-k="'+k+'" data-id="'+c.id+'" data-kind="'+c.kind+'"><span class="bk">?</span></div>';
+      }).join("");
+      Array.from(grid.children).forEach(function(el){
+        const c = cards[+el.dataset.k];
+        el.onclick = function(){ flip(el, c); };
+      });
+      hud();
+    }
+    function flip(el, c){
+      if(!started||over||lock) return;
+      if(el.classList.contains("up")||el.classList.contains("done")) return;
+      el.classList.add("up");
+      el.textContent = U.trunc(c.face, 60);
+      if(c.kind==="en") el.classList.add("en");
+      open.push({el:el, c:c});
+      if(open.length<2) return;
+      const a=open[0], b=open[1];
+      if(a.c.id===b.c.id && a.c.kind!==b.c.kind){
+        a.el.classList.add("done"); b.el.classList.add("done");
+        score+=10; pairs++; api.stat({correct:1}); open=[];
+        if(pairs % terms.length === 0){ score+=50; setTimeout(deal, 550); }
+        hud();
+      } else {
+        lock=true; wrongs++; api.stat({wrong:1});
+        setTimeout(function(){
+          a.el.classList.remove("up","en"); b.el.classList.remove("up","en");
+          a.el.innerHTML='<span class="bk">?</span>'; b.el.innerHTML='<span class="bk">?</span>';
+          open=[]; lock=false; hud();
+        }, 750);
+        hud();
+      }
+    }
+    function gameOver(){
+      over=true; started=false; clearInterval(timer);
+      const res=api.award(score,{});
+      api.over({title:"خلص الوقت", big:score,
+        line:(res.isNew?"<b>رقم قياسي جديد</b><br>":"")+"أزواج: "+pairs+" · أخطاء: "+wrongs+"<br>+"+res.gain+" نقطة في مستواك",
+        buttons:[{label:"العب تاني", fn:startMenu},{label:"الساحة", ghost:true, fn:function(){api.exit();}}]});
+    }
+    function startMenu(){
+      over=false; started=false; clearInterval(timer); grid.innerHTML=""; hud();
+      api.clearOverlay();
+      api.over({title:"ذاكرة المصطلحات",
+        line:"كل مصطلح إنجليزي وجنبه معناه بالعربي. اقلب كارتين وطابقهم. 150 ثانية، وكل غلطة بتضيّع وقت.",
+        buttons:[{label:"ابدأ", fn:function(){
+          score=0; pairs=0; wrongs=0; timeLeft=150; started=true; over=false;
+          api.clearOverlay(); deal();
+          clearInterval(timer);
+          timer=setInterval(function(){
+            if(!started||over) return;
+            timeLeft-=0.5;
+            if(timeLeft<=0){ timeLeft=0; hud(); gameOver(); return; }
+            hud();
+          },500);
+        }}]});
+    }
+    startMenu(); hud();
+    window.__memCleanup=function(){ clearInterval(timer); };
+  }
+  window.GM.register({
+    id:"memory", name:"ذاكرة المصطلحات",
+    icon:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="8" height="16" rx="2"/><rect x="13" y="4" width="8" height="16" rx="2"/><path d="M6 9h2M6 13h2M16 9h2M16 13h2"/></svg>',
+    desc:"مصطلح إنجليزي ومعناه بالعربي — اقلب كارتين وطابقهم قبل الوقت يخلص.",
+    tags:["ذاكرة","مصطلحات الدروس"],
+    mount: mount,
+    destroy: function(){ if(window.__memCleanup) window.__memCleanup(); }
+  });
+})();
+
+/* ===== 5) المؤشر — reflex timing ===== */
+(function(){
+  const U = window.GM.utils, esc = U.esc;
+  function mount(hostEl, api){
+    hostEl.innerHTML = '<div class="gm-dom gm-mid"><div id="tmTop" class="gm-hud" style="justify-content:center;margin-bottom:12px"></div>'+
+      '<div class="gm-track" id="tmTrack"><div class="gm-zone" id="tmZone"></div><div class="gm-marker" id="tmMark"></div></div>'+
+      '<div class="gm-tapzone" id="tmTap">اضغط</div>'+
+      '<div class="gm-tip">اضغط لما المؤشر يبقى جوه المربع الأخضر. كل مرة المربع بيضيق والمؤشر بيسرع.</div></div>';
+    const top=hostEl.querySelector("#tmTop"), track=hostEl.querySelector("#tmTrack"),
+          zoneEl=hostEl.querySelector("#tmZone"), mark=hostEl.querySelector("#tmMark"), tapz=hostEl.querySelector("#tmTap");
+    let score=0, lives=3, timeLeft=60, combo=0, best=0, running=false, over=false, started=false;
+    let pos=0, dir=1, speed=0.9, z0=35, z1=65, raf=0, timer=0, lastT=0;
+    function hud(){
+      top.innerHTML = api.pill("نقط "+score)+api.pill("❤ "+lives)+api.pill(Math.ceil(timeLeft)+"ث")+api.pill("سلسلة "+combo);
+    }
+    function paintZone(){ zoneEl.style.left=z0+"%"; zoneEl.style.width=(z1-z0)+"%"; }
+    function paintMark(){ mark.style.left=pos+"%"; }
+    function loop(t){
+      if(!running){ return; }
+      if(!lastT) lastT=t;
+      const dt = Math.min(64, t-lastT); lastT=t;
+      pos += dir*speed*dt/16;
+      if(pos>=100){ pos=100; dir=-1; } if(pos<=0){ pos=0; dir=1; }
+      paintMark();
+      raf=requestAnimationFrame(loop);
+    }
+    function nextRound(hit){
+      if(hit){
+        combo++; if(combo>best) best=combo;
+        score += 10 + Math.min(20, combo*2);
+        const w = Math.max(8, (z1-z0)-3.2);
+        const c = 20+Math.random()*(60-w);
+        z0=Math.max(2,c); z1=Math.min(98,z0+w);
+        speed = Math.min(4.2, speed+0.18);
+      } else {
+        combo=0;
+        z0=Math.max(6,z0-1); z1=Math.min(94,z1+1);
+        speed = Math.max(0.8, speed-0.12);
+      }
+      paintZone(); hud();
+      if(lives<=0) gameOver();
+    }
+    function tap(){
+      if(!running||over) return;
+      const p=pos;
+      if(p>=z0 && p<=z1){
+        tapz.classList.add("ok"); setTimeout(function(){ tapz.classList.remove("ok"); },180);
+        api.stat({correct:1}); nextRound(true);
+      } else {
+        tapz.classList.add("bad"); setTimeout(function(){ tapz.classList.remove("bad"); },180);
+        api.stat({wrong:1}); lives--; nextRound(false);
+      }
+    }
+    tapz.onclick=tap; track.onclick=tap;
+    hostEl.onkeydown=function(e){ if(e.key===" "||e.key==="Enter"){ e.preventDefault(); tap(); } };
+    hostEl.tabIndex=0;
+    function stop(){ running=false; cancelAnimationFrame(raf); clearInterval(timer); }
+    function gameOver(){
+      over=true; stop();
+      const res=api.award(score,{clean:(lives===3)});
+      api.over({title:"خلص الوقت", big:score,
+        line:(res.isNew?"<b>رقم قياسي جديد</b><br>":"")+"أطول سلسلة: "+best+"<br>+"+res.gain+" نقطة في مستواك",
+        buttons:[{label:"العب تاني", fn:startMenu},{label:"الساحة", ghost:true, fn:function(){api.exit();}}]});
+    }
+    function startMenu(){
+      over=false; started=false; stop(); hud(); paintZone(); paintMark();
+      api.clearOverlay();
+      api.over({title:"المؤشر",
+        line:"مؤشر بيتحرك على الشريط. اضغط وهو جوه المربع الأخضر. كل إصابة بتضيّق المربع وتسرّع المؤشر، وكل غلطة بتاخد قلب.",
+        buttons:[{label:"ابدأ", fn:function(){
+          score=0; lives=3; timeLeft=60; combo=0; best=0; speed=0.9; pos=0; dir=1; z0=35; z1=65;
+          started=true; over=false; running=true; lastT=0;
+          api.clearOverlay(); hud(); paintZone();
+          cancelAnimationFrame(raf); raf=requestAnimationFrame(loop);
+          clearInterval(timer);
+          timer=setInterval(function(){
+            if(!running||over) return;
+            timeLeft-=0.5;
+            if(timeLeft<=0){ timeLeft=0; hud(); gameOver(); return; }
+            hud();
+          },500);
+          try{ hostEl.focus(); }catch(e){}
+        }}]});
+    }
+    startMenu(); hud(); paintZone(); paintMark();
+    window.__gaugeCleanup=stop;
+  }
+  window.GM.register({
+    id:"gauge", name:"المؤشر",
+    icon:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/><rect x="9" y="8" width="6" height="8" rx="1.5"/><path d="M6 12h.01M18 12h.01"/></svg>',
+    desc:"مؤشر بيتحرك — اضغط في اللحظة اللي يبقى فيها جوه المربع. سرعة ورد فعل.",
+    tags:["سرعة","رد فعل"],
+    mount: mount,
+    destroy: function(){ if(window.__gaugeCleanup) window.__gaugeCleanup(); }
+  });
+})();
+
+/* ===== 6) شبّك — connect terms to meanings ===== */
+(function(){
+  const U = window.GM.utils, esc = U.esc;
+  function mount(hostEl, api){
+    hostEl.innerHTML = '<div class="gm-dom gm-mid"><div id="cnTop" class="gm-hud" style="justify-content:center;margin-bottom:10px"></div>'+
+      '<div class="gm-conn" id="cnWrap"><svg class="gm-lines" id="cnSvg"></svg>'+
+      '<div class="gm-col" id="cnLeft"></div><div class="gm-col" id="cnRight"></div></div>'+
+      '<div class="gm-tip">اضغط على المصطلح، وبعدين على معناه. لما تخلص الأربعة بيجوا أربعة جداد.</div></div>';
+    const top=hostEl.querySelector("#cnTop"), wrap=hostEl.querySelector("#cnWrap"),
+          svg=hostEl.querySelector("#cnSvg"), left=hostEl.querySelector("#cnLeft"), right=hostEl.querySelector("#cnRight");
+    let score=0, timeLeft=100, done=0, wrongs=0, round=0, sel=null, links=[], started=false, over=false, timer=0, pairs=[];
+    function hud(){
+      top.innerHTML = api.pill("نقط "+score)+api.pill(Math.ceil(timeLeft)+"ث")+api.pill("وصلات "+done)+api.pill("غلط "+wrongs);
+    }
+    function pickPairs(){
+      const all=(window.GM.pool().terms||[]).filter(function(t){ return t.en.length<=20 && t.ar.length<=110; });
+      return U.shuffle(all).slice(0,4);
+    }
+    function deal(){
+      pairs=pickPairs(); sel=null; links=[]; svg.innerHTML="";
+      const ls=U.shuffle(pairs.map(function(p,i){ return {i:i, t:p.en, side:"l"}; }));
+      const rs=U.shuffle(pairs.map(function(p,i){ return {i:i, t:p.ar, side:"r"}; }));
+      left.innerHTML=ls.map(function(x){ return '<div class="gm-chip" data-i="'+x.i+'" data-side="l">'+esc(U.trunc(x.t,40))+'</div>'; }).join("");
+      right.innerHTML=rs.map(function(x){ return '<div class="gm-chip" data-i="'+x.i+'" data-side="r">'+esc(U.trunc(x.t,72))+'</div>'; }).join("");
+      Array.from(wrap.querySelectorAll(".gm-chip")).forEach(function(el){ el.onclick=function(){ pick(el); }; });
+      hud();
+    }
+    function pick(el){
+      if(!started||over) return;
+      if(el.classList.contains("done")) return;
+      const side=el.dataset.side;
+      if(!sel){ sel=el; el.classList.add("sel"); return; }
+      if(sel===el){ sel.classList.remove("sel"); sel=null; return; }
+      if(sel.dataset.side===side){ sel.classList.remove("sel"); sel=el; el.classList.add("sel"); return; }
+      if(sel.dataset.i===el.dataset.i){
+        sel.classList.remove("sel"); sel.classList.add("done"); el.classList.add("done");
+        links.push({a:sel, b:el}); draw(); done++; score+=15; api.stat({correct:1}); sel=null;
+        if(done%pairs.length===0){ score+=40; setTimeout(deal, 600); }
+        hud();
+      } else {
+        const bad=sel; sel=null; bad.classList.remove("sel");
+        bad.classList.add("bad"); el.classList.add("bad"); wrongs++; api.stat({wrong:1}); timeLeft=Math.max(0,timeLeft-2);
+        setTimeout(function(){ bad.classList.remove("bad"); el.classList.remove("bad"); },500);
+        hud();
+      }
+    }
+    function draw(){
+      const wr=wrap.getBoundingClientRect();
+      svg.setAttribute("viewBox","0 0 "+Math.max(1,wr.width)+" "+Math.max(1,wr.height));
+      svg.setAttribute("width",wr.width); svg.setAttribute("height",wr.height);
+      svg.innerHTML=links.map(function(l){
+        let ra=l.a.getBoundingClientRect(), rb=l.b.getBoundingClientRect();
+        if(ra.left+ra.width/2 < rb.left+rb.width/2){ const t=ra; ra=rb; rb=t; }
+        const x1=ra.left-wr.left, y1=ra.top+ra.height/2-wr.top;
+        const x2=rb.right-wr.left, y2=rb.top+rb.height/2-wr.top;
+        const mx=(x1+x2)/2;
+        return '<path d="M'+x1+' '+y1+' C'+mx+' '+y1+' '+mx+' '+y2+' '+x2+' '+y2+'" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" opacity=".9"/>';
+      }).join("");
+    }
+    window.addEventListener("resize", draw);
+    function stop(){ clearInterval(timer); }
+    function gameOver(){
+      over=true; started=false; stop();
+      const res=api.award(score,{});
+      api.over({title:"خلص الوقت", big:score,
+        line:(res.isNew?"<b>رقم قياسي جديد</b><br>":"")+"وصلات: "+done+" · أخطاء: "+wrongs+"<br>+"+res.gain+" نقطة في مستواك",
+        buttons:[{label:"العب تاني", fn:startMenu},{label:"الساحة", ghost:true, fn:function(){api.exit();}}]});
+    }
+    function startMenu(){
+      over=false; started=false; stop(); left.innerHTML=""; right.innerHTML=""; svg.innerHTML=""; hud();
+      api.clearOverlay();
+      api.over({title:"شبّك",
+        line:"المصطلح الإنجليزي في عمود ومعناه العربي في العمود التاني. اضغط على المصطلح وبعدين على معناه. الغلطة بتخصم ثانيتين.",
+        buttons:[{label:"ابدأ", fn:function(){
+          score=0; timeLeft=100; done=0; wrongs=0; started=true; over=false;
+          api.clearOverlay(); deal();
+          clearInterval(timer);
+          timer=setInterval(function(){
+            if(!started||over) return;
+            timeLeft-=0.5;
+            if(timeLeft<=0){ timeLeft=0; hud(); gameOver(); return; }
+            hud();
+          },500);
+        }}]});
+    }
+    startMenu(); hud();
+    window.__connCleanup=function(){ stop(); window.removeEventListener("resize", draw); };
+  }
+  window.GM.register({
+    id:"connect", name:"شبّك",
+    icon:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="7" r="2.4"/><circle cx="5" cy="17" r="2.4"/><circle cx="19" cy="12" r="2.4"/><path d="M7.2 8 16.8 11M7.2 16 16.8 13"/></svg>',
+    desc:"وصّل المصطلح بمعناه — خطوط بتتوصل، والسرعة بتحسب.",
+    tags:["ربط","مصطلحات الدروس"],
+    mount: mount,
+    destroy: function(){ if(window.__connCleanup) window.__connCleanup(); }
+  });
 })();
