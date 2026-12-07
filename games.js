@@ -38,6 +38,81 @@ function saveBest(id, score, extra){
   return isNew;
 }
 
+/* ---------- daily challenge ---------- */
+function hashStr(str){ let h=2166136261; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=(h*16777619)>>>0; } return h>>>0; }
+function chalSubjects(){
+  const L = window.LESSONS, out = [];
+  if(!L || !L.subjects) return out;
+  L.subjects.forEach(function(s){
+    let n = 0;
+    (s.units||[]).forEach(function(u){ (u.lessons||[]).forEach(function(l){
+      n += (l.quiz||[]).length;
+      n += (l.explain||[]).filter(function(b){ return b.t === "term"; }).length;
+    }); });
+    if(n >= 8) out.push({id:s.id, ar:s.ar || s.id});
+  });
+  return out;
+}
+function chalToday(){
+  const g = GS(); const d = dkey(new Date());
+  if(g.chal && g.chal.d === d) return g.chal;
+  const h = hashStr("chal-"+d);
+  const subs = chalSubjects();
+  const gm = GAMES.length ? GAMES[h % GAMES.length] : null;
+  const sb = subs.length ? subs[(h>>>9) % subs.length] : null;
+  g.chal = {d:d, id: gm ? gm.id : "", sub: sb ? sb.id : "", subAr: sb ? sb.ar : "", score:0, done:false};
+  persist();
+  return g.chal;
+}
+function tillMidnight(){
+  const now = new Date();
+  const t = new Date(now.getFullYear(), now.getMonth(), now.getDate()+1, 0, 0, 0);
+  const ms = t - now, hh = Math.floor(ms/3600000), mm = Math.floor((ms%3600000)/60000);
+  return "باقي " + hh + " ساعة و" + (mm<10?"0":"") + mm + " دقيقة";
+}
+function chalCard(){
+  const c = chalToday(); const gm = gameById(c.id);
+  if(!gm) return "";
+  let h = '<div class="gm-daily'+(c.done?" done":"")+'">';
+  h += '<div class="hd"><span class="lb">تحدي النهاردة</span><span class="cl">'+esc(tillMidnight())+'</span></div>';
+  h += '<div class="tt">'+esc(gm.name)+(c.subAr? ' · '+esc(c.subAr) : '')+'</div>';
+  if(c.done){
+    h += '<div class="st">نتيجتك <b>'+c.score+'</b> نقطة. محاولة واحدة كل يوم — تحدي جديد بكرة الصبح.</div>';
+    h += '<div class="bt"><span class="got">خلصت محاولة النهاردة ✓</span></div>';
+  } else {
+    h += '<div class="st">لعبة النهاردة'+(c.subAr? ' من '+esc(c.subAr) : '')+' — محاولة واحدة بس، و+30 نقطة زيادة لو خلصتها.</div>';
+    h += '<div class="bt"><button id="gmChalBtn">ابدأ التحدي</button></div>';
+  }
+  h += '</div>';
+  return h;
+}
+
+/* ---------- personal record board ---------- */
+function board(){
+  const g = GS(), hist = g.hist || [], now = Date.now(), wk = 7*86400000;
+  let cur = 0, prev = 0;
+  hist.forEach(function(x){ const a = now - x.t; if(a < wk) cur += x.s; else if(a < 2*wk) prev += x.s; });
+  const mx = Math.max(cur, prev, 1);
+  let dl;
+  if(!prev && !cur) dl = "لسه مفيش لعب مسجّل";
+  else if(!prev) dl = "أول أسبوع ليك — خلّي الرقم ده يكبر";
+  else if(cur > prev) dl = "+"+Math.round((cur-prev)/prev*100)+"% أحسن من الأسبوع اللي فات";
+  else if(cur === prev) dl = "نفس رقم الأسبوع اللي فات";
+  else dl = "أقل من الأسبوع اللي فات بـ "+Math.round((prev-cur)/prev*100)+"%";
+  let h = '<div class="gm-sec">سجلّي</div><div class="gm-board">';
+  h += '<div class="wk"><div class="ttl">الأسبوع ده ضد الأسبوع اللي فات</div>'+
+    '<div class="row"><span>الأسبوع ده</span><div class="bar"><i style="width:'+Math.round(cur/mx*100)+'%"></i></div><b>'+cur+'</b></div>'+
+    '<div class="row pr"><span>اللي فات</span><div class="bar"><i style="width:'+Math.round(prev/mx*100)+'%"></i></div><b>'+prev+'</b></div>'+
+    '<div class="dl">'+esc(dl)+'</div></div>';
+  h += '<div class="tbl">';
+  GAMES.forEach(function(gm){
+    const b = g.best[gm.id] || {}, plays = hist.filter(function(x){ return x.id === gm.id; }).length;
+    h += '<div class="rw"><span class="nm">'+esc(gm.name)+'</span><span class="pl">'+plays+' مرة</span><b>'+(b.score||0)+'</b></div>';
+  });
+  h += '</div></div>';
+  return h;
+}
+
 /* ---------- small utils ---------- */
 const $ = (s,r) => (r||document).querySelector(s);
 const $$ = (s,r) => Array.from((r||document).querySelectorAll(s));
@@ -95,8 +170,17 @@ function buildPool(){
   POOL = {items:items, terms:terms, gate:gate.length>=6?gate:[], termq:tpool};
   return POOL;
 }
-function questionMix(kind){
+function poolView(){
   const p = buildPool();
+  const sub = (window.GM && window.GM.day && window.GM.day.sub) || "";
+  if(!sub) return p;
+  const f = function(arr){ return (arr||[]).filter(function(x){ return x.sub === sub; }); };
+  const out = {items:f(p.items), terms:f(p.terms), gate:f(p.gate), termq:f(p.termq)};
+  if(!out.items.length && !out.terms.length) return p;
+  return out;
+}
+function questionMix(kind){
+  const p = poolView();
   let arr = [];
   if(kind === "physics" || kind === "prog"){
     arr = p.termq.concat(p.items).filter(x=>x.sub===kind);
@@ -104,6 +188,7 @@ function questionMix(kind){
     arr = p.termq.concat(p.items);
   }
   if(!arr.length) arr = p.items.concat(p.termq);
+  if(!arr.length){ const raw = buildPool(); arr = raw.items.concat(raw.termq); }
   return shuffle(arr);
 }
 
@@ -119,6 +204,31 @@ const CSS = `
 .gm-stat b{display:block;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
 .gm-stat span{font-size:10.5px;opacity:.9;font-weight:700}
 .gm-sec{font-size:13px;font-weight:800;color:var(--tx2);margin:16px 0 8px}
+.gm-daily{margin-top:14px;background:linear-gradient(135deg,#7c3aed,#2563eb);color:#fff;border-radius:18px;padding:14px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.gm-daily.done{background:linear-gradient(135deg,#0f766e,#059669)}
+.gm-daily .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:800}
+.gm-daily .hd .lb{background:rgba(255,255,255,.22);padding:3px 10px;border-radius:999px}
+.gm-daily .cl{font-variant-numeric:tabular-nums;opacity:.92}
+.gm-daily .tt{font-size:18px;font-weight:800;margin-top:9px;line-height:1.35}
+.gm-daily .st{font-size:12px;opacity:.94;margin-top:5px;line-height:1.65}
+.gm-daily .bt{margin-top:12px}
+.gm-daily button{background:#fff;color:#1e3a8a;border:0;border-radius:12px;padding:11px 20px;font-size:13.5px;font-weight:800;cursor:pointer;font-family:inherit}
+.gm-daily .got{display:inline-block;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.38);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800}
+.gm-board{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px;box-shadow:var(--shadow)}
+.gm-board .wk .ttl{font-size:12px;font-weight:800;color:var(--tx2);margin-bottom:8px}
+.gm-board .row{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;margin-top:7px}
+.gm-board .row span{width:76px;flex:0 0 76px;color:var(--tx2)}
+.gm-board .bar{flex:1;height:10px;border-radius:999px;background:var(--soft);overflow:hidden;border:1px solid var(--line)}
+.gm-board .bar i{display:block;height:100%;background:linear-gradient(90deg,#2563eb,#22d3ee)}
+.gm-board .row.pr .bar i{background:linear-gradient(90deg,#94a3b8,#cbd5e1)}
+.gm-board .row b{width:46px;text-align:left;font-variant-numeric:tabular-nums;font-size:12px}
+.gm-board .dl{font-size:11.5px;color:var(--tx2);margin-top:9px;font-weight:700}
+.gm-board .tbl{margin-top:12px;border-top:1px solid var(--line);padding-top:6px}
+.gm-board .rw{display:flex;align-items:center;gap:8px;padding:7px 0;font-size:12.5px;border-bottom:1px solid var(--line)}
+.gm-board .rw:last-child{border-bottom:0}
+.gm-board .rw .nm{flex:1;font-weight:800}
+.gm-board .rw .pl{font-size:11px;color:var(--tx2);font-weight:700}
+.gm-board .rw b{font-variant-numeric:tabular-nums;font-size:13px;color:var(--accent)}
 .gm-cards{display:grid;grid-template-columns:1fr;gap:10px;align-items:stretch}
 @media(min-width:680px){.gm-cards{grid-template-columns:1fr 1fr}}
 @media(min-width:1000px){.gm-cards{grid-template-columns:repeat(3,1fr)}}
@@ -236,6 +346,7 @@ function hub(){
       '<div class="gm-stat"><b>'+playStreak()+'</b><span>يوم لعب متواصل</span></div>'+
       '<div class="gm-stat"><b>'+(g.total||0)+'</b><span>إجمالي النقط</span></div>'+
     '</div></div>';
+  h += chalCard();
   if(window.GM.ach) h += window.GM.ach.html();
   h += '<div class="gm-sec">اختار لعبة</div><div class="gm-cards">';
   GAMES.forEach(function(gm){
@@ -248,15 +359,20 @@ function hub(){
       '<div class="gm-play"><span>العب اللعبة</span></div></div></div>';
   });
   h += '</div>';
+  h += board();
   h += '<div class="gm-hint">كل لعبة ليها وضع «ساحة» من غير أسئلة لو عايز تلعب على المهارة بس.</div>';
   host().innerHTML = h;
   $$("#gmHost [data-game]").forEach(function(el){ el.onclick = function(){ openGame(el.dataset.game); }; });
+  const cb = $("#gmChalBtn"); if(cb) cb.onclick = function(){ openGame(chalToday().id, {chal:true}); };
 }
 
 /* ---------- game shell ---------- */
 let CUR = null;   /* {def, raf, cleanup, el} */
-function openGame(id){
+function openGame(id, opts){
   const gm = gameById(id); if(!gm) return;
+  const chal = !!(opts && opts.chal);
+  const c0 = chal ? chalToday() : null;
+  window.GM.day = chal ? {sub:c0.sub, chal:true} : null;
   const h = host(); if(!h) return;
   h.innerHTML = '<div class="gm-bar"><button class="bk" id="gmBack">← رجوع</button>'+
     '<div class="nm">'+esc(gm.name)+'</div>'+
@@ -274,14 +390,23 @@ function openGame(id){
     stat: function(o){ try{ if(window.GM.ach) window.GM.ach.stat(o); }catch(e){} },
     award: function(score, extra){
       const isNew = saveBest(gm.id, score, extra||{});
-      const gain = Math.max(1, Math.round(score/4)) + (isNew?15:0);
+      const g2 = GS();
+      g2.hist = g2.hist || [];
+      g2.hist.push({t:Date.now(), id:gm.id, s:Math.round(score)||0});
+      if(g2.hist.length > 400) g2.hist = g2.hist.slice(-400);
+      let bonus = 0, chalDone = false;
+      if(chal){
+        const c = chalToday();
+        if(!c.done){ c.score = Math.round(score)||0; c.done = true; c.at = Date.now(); bonus = 30; chalDone = true; }
+      }
+      const gain = Math.max(1, Math.round(score/4)) + (isNew?15:0) + bonus;
       grantXP(gain);
       markPlay();
       try{ if(window.GM.ach) window.GM.ach.check(); }catch(e){}
-      return {gain:gain, isNew:isNew};
+      return {gain:gain, isNew:isNew, chal:chalDone, bonus:bonus};
     }
   };
-  CUR = {def:gm, api:api};
+  CUR = {def:gm, api:api, chal:chal};
   document.body.classList.add("gm-playing");
   window.scrollTo(0,0);
   gm.mount(stageHost, api);
@@ -311,6 +436,7 @@ function overlay(o){
   });
 }
 function closeGame(){
+  window.GM.day = null;
   if(CUR && CUR.def && CUR.def.destroy){ try{ CUR.def.destroy(); }catch(e){} }
   CUR = null; document.body.classList.remove("gm-playing"); hub();
   try{ if(typeof goTab==="function") goTab("games"); }catch(e){}
@@ -343,7 +469,7 @@ function init(){
     (function(){ try{ return S && S.lastTab === "games"; }catch(e){ return false; } })();
   if(wantGames && typeof goTab === "function") goTab("games");
 }
-window.GM = {register:register, init:init, openGame:openGame, pool:buildPool, state:{GS:GS, persist:persist, streak:playStreak, xp:function(){ return (ST()&&ST().xp)||0; }}, utils:{shuffle:shuffle, pick:pick, clamp:clamp, esc:esc, trunc:trunc}};
+window.GM = {register:register, init:init, openGame:openGame, pool:poolView, state:{GS:GS, persist:persist, streak:playStreak, xp:function(){ return (ST()&&ST().xp)||0; }}, utils:{shuffle:shuffle, pick:pick, clamp:clamp, esc:esc, trunc:trunc}};
 })();
 
 /* ===== extra css ===== */
@@ -963,6 +1089,7 @@ setTimeout(function(){
       api.clearOverlay(); hud();
       api.over({title:"ركّب الكود",
         line:"سطور React مبعترة. دوس على السطر اللي بيجي الأول، وبعده اللي بعده، لحد ما الكود يبقى صح. 120 ثانية، وكل غلطة بتاخد 4 ثواني.",
+        keys:"كيبورد: دوس على السطر بالترتيب — الغلط بيرجّع السطر مكانه",
         buttons:[{label:"ابدأ", fn:function(){ score=0; wrongs=0; timeLeft=120; idx=0; over=false; started=true;
           api.clearOverlay(); load();
           clearInterval(timer);
@@ -1157,6 +1284,7 @@ setTimeout(function(){
       api.clearOverlay();
       api.over({title:"ذاكرة المصطلحات",
         line:"كل مصطلح إنجليزي وجنبه معناه بالعربي. اقلب كارتين وطابقهم. 150 ثانية، وكل غلطة بتضيّع وقت.",
+        keys:"التحكم: دوس على الكارت — بإصبعك على الموبايل أو بالماوس",
         buttons:[{label:"ابدأ", fn:function(){
           score=0; pairs=0; wrongs=0; timeLeft=150; started=true; over=false;
           api.clearOverlay(); deal();
@@ -1251,6 +1379,7 @@ setTimeout(function(){
       api.clearOverlay();
       api.over({title:"المؤشر",
         line:"مؤشر بيتحرك على الشريط. اضغط وهو جوه المربع الأخضر. كل إصابة بتضيّق المربع وتسرّع المؤشر، وكل غلطة بتاخد قلب.",
+        keys:"كيبورد: مسافة أو Enter بدل ما تدوس على الزرار",
         buttons:[{label:"ابدأ", fn:function(){
           score=0; lives=3; timeLeft=60; combo=0; best=0; speed=0.9; pos=0; dir=1; z0=35; z1=65;
           started=true; over=false; running=true; lastT=0;
@@ -1352,6 +1481,7 @@ setTimeout(function(){
       api.clearOverlay();
       api.over({title:"شبّك",
         line:"المصطلح الإنجليزي في عمود ومعناه العربي في العمود التاني. اضغط على المصطلح وبعدين على معناه. الغلطة بتخصم ثانيتين.",
+        keys:"التحكم: دوس على المصطلح الأول وبعده على معناه",
         buttons:[{label:"ابدأ", fn:function(){
           score=0; timeLeft=100; done=0; wrongs=0; started=true; over=false;
           api.clearOverlay(); deal();
