@@ -159,6 +159,8 @@ const CSS = `
 .gm-dom{background:#0a0f1c;color:#e9eefb;border-radius:16px;padding:14px;border:1px solid var(--line);min-height:420px;position:relative;touch-action:manipulation}
 .gm-dom .qm{font-size:14px;font-weight:800;line-height:1.65;margin-bottom:12px;direction:ltr;text-align:left;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 12px}
 .gm-dom .qm.ar{direction:rtl;text-align:right}
+.gm-dom .gm-pill{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.24);color:#e9eefb}
+.gm-dom .gm-pill.life{color:#fca5a5}
 .gm-dom .qm small{display:block;font-size:11px;opacity:.7;font-weight:700;margin-top:5px;direction:rtl;text-align:right}
 .gm-tiles{display:grid;gap:8px}
 .gm-tile{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:11px 12px;font-size:13.5px;font-weight:700;cursor:pointer;direction:ltr;text-align:left;line-height:1.45;font-family:ui-monospace,Menlo,Consolas,monospace}
