@@ -119,23 +119,27 @@ const CSS = `
 .gm-stat b{display:block;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
 .gm-stat span{font-size:10.5px;opacity:.9;font-weight:700}
 .gm-sec{font-size:13px;font-weight:800;color:var(--tx2);margin:16px 0 8px}
-.gm-cards{display:grid;grid-template-columns:1fr;gap:10px}
+.gm-cards{display:grid;grid-template-columns:1fr;gap:10px;align-items:stretch}
 @media(min-width:680px){.gm-cards{grid-template-columns:1fr 1fr}}
-.gm-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px;box-shadow:var(--shadow);display:flex;gap:12px;align-items:flex-start;cursor:pointer}
+@media(min-width:1000px){.gm-cards{grid-template-columns:repeat(3,1fr)}}
+.gm-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px;box-shadow:var(--shadow);display:flex;gap:12px;align-items:flex-start;cursor:pointer;height:100%}
 .gm-card:active{transform:scale(.99)}
 .gm-card .ic{width:48px;height:48px;flex:0 0 48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:23px;background:var(--soft);border:1px solid var(--line)}
-.gm-card .tx{flex:1;min-width:0}
+.gm-card .tx{flex:1;min-width:0;display:flex;flex-direction:column;height:100%}
 .gm-card h3{font-size:14.5px;font-weight:800;line-height:1.3}
 .gm-card .ds{font-size:12px;color:var(--tx2);margin-top:2px;line-height:1.55}
 .gm-card .mt{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
 .gm-tag{font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:999px;background:var(--soft);border:1px solid var(--line);color:var(--tx2)}
 .gm-tag.b{background:var(--chip);color:var(--chip-tx);border-color:transparent}
 .gm-tag.g{background:rgba(5,150,105,.12);color:var(--ok);border-color:transparent}
-.gm-play{margin-top:9px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:var(--accent)}
+.gm-play{margin-top:auto;padding-top:9px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:var(--accent)}
+.gm-play span{background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:4px 11px}
 /* game shell */
 .gm-bar{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin-bottom:8px;box-shadow:var(--shadow)}
 .gm-bar .bk{border:1px solid var(--line);background:var(--card2);border-radius:10px;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer}
-.gm-bar .nm{font-size:13px;font-weight:800;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gm-bar .nm{font-size:12.5px;font-weight:800;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gm-bar .bk{padding:5px 8px}
+.gm-hud{flex:0 0 auto}
 .gm-hud{display:flex;gap:6px;align-items:center}
 .gm-pill{font-size:11.5px;font-weight:800;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:4px 9px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .gm-pill.life{color:var(--danger)}
@@ -223,7 +227,7 @@ function hub(){
       '<div class="tx"><h3>'+esc(gm.name)+'</h3><div class="ds">'+esc(gm.desc)+'</div>'+
       '<div class="mt">'+gm.tags.map((t,i)=>'<span class="gm-tag'+(i===0?" b":"")+'">'+esc(t)+'</span>').join("")+
       (b? '<span class="gm-tag g">أحسن: '+b+'</span>':'')+'</div>'+
-      '<div class="gm-play">العب ←</div></div></div>';
+      '<div class="gm-play"><span>العب اللعبة</span></div></div></div>';
   });
   h += '</div>';
   h += '<div class="gm-hint">كل لعبة ليها وضع «ساحة» من غير أسئلة لو عايز تلعب على المهارة بس.</div>';
@@ -682,8 +686,7 @@ setTimeout(function(){
     let pool=[], pi=0, q=null, flash=0, flashBad=false, running=true, last=0, aim=-Math.PI/2, parts=[];
     const cannon=()=>({x:W/2,y:H-26});
     function drawHud(){
-      api.hud(api.pill("نقط "+score)+api.pill("❤".repeat(Math.max(0,lives)),"life")+
-        api.pill(Math.ceil(timeLeft)+"ث")+api.pill(mode==="quiz"?"أسئلة":"ساحة"));
+      api.hud(api.pill(score)+api.pill("❤".repeat(Math.max(0,lives)),"life")+api.pill(Math.ceil(timeLeft)+"ث"));
     }
     function showQ(t,note,cls){
       qbar.style.display="block"; qbar.setAttribute("dir","auto");
@@ -694,7 +697,7 @@ setTimeout(function(){
       const opts=U.shuffle([q.a].concat(q.wrong.slice(0,2))).slice(0,3);
       bubbles=opts.map(function(t,i){
         const w=Math.max(70,Math.min(W*0.6,26+t.length*7.5));
-        return {x:20+Math.random()*(W-40), y:135+i*(H-250)/3+Math.random()*12,
+        return {x:20+Math.random()*(W-40), y:135+i*(H-250)/3+Math.random()*6,
           vx:(Math.random()<.5?-1:1)*(28+Math.random()*34), vy:(Math.random()-.5)*16,
           w:w,h:34,t:t,ok:(t===q.a),dead:false};
       });
