@@ -4,7 +4,7 @@
   /* الحزم بقت مشفّرة: lock.js بيفكها ويشغّلها قبل ما الملف ده يتحمّل، وبيسيب علامة __PACKS_PRELOADED__.
      لو العلامة موجودة منعملش document.write (وده كان هيشيل الصفحة كلها بعد التحميل). */
   if(window.__PACKS_PRELOADED__){ return; }
-  var packs=['lessons-econ.js','lessons-math.js','lessons-social.js','lessons-eng.js','lessons-ar.js','lessons-rel.js','lessons-g3.js'];
+  var packs=['lessons-econ.js','lessons-math.js','lessons-social.js','lessons-eng.js','lessons-ar.js','lessons-g3.js'];
   for(var i=0;i<packs.length;i++){ document.write('<script src="'+packs[i]+'"><\/script>'); }
 })();
 (function(){
@@ -371,7 +371,7 @@ else if((location.hash||"").replace("#","")==="lessons"){
 
 /* ---------- build stamp: آخر تحديث ---------- */
 (function(){
-  var BUILD = "2026-12-07T18:15"; /* يتح تحديثه مع كل نشر */
+  var BUILD = "2026-12-07T19:16"; /* يتح تحديثه مع كل نشر */
   var MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
   function lessonCount(){
     var n=0, subs=(window.LESSONS&&window.LESSONS.subjects)||[];
