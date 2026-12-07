@@ -689,10 +689,10 @@ setTimeout(function(){
       qbar.innerHTML=esc(U.trunc(t,140))+(note?"<small>"+esc(U.trunc(note,120))+"</small>":"");
     }
     function build(){
-      const opts=U.shuffle([q.a].concat(q.wrong.slice(0,3))).slice(0,4);
+      const opts=U.shuffle([q.a].concat(q.wrong.slice(0,2))).slice(0,3);
       bubbles=opts.map(function(t,i){
-        const w=Math.max(70,Math.min(W*0.44,26+t.length*7.5));
-        return {x:20+Math.random()*(W-40), y:90+i*(H-190)/4+Math.random()*10,
+        const w=Math.max(70,Math.min(W*0.6,26+t.length*7.5));
+        return {x:20+Math.random()*(W-40), y:135+i*(H-250)/3+Math.random()*12,
           vx:(Math.random()<.5?-1:1)*(28+Math.random()*34), vy:(Math.random()-.5)*16,
           w:w,h:34,t:t,ok:(t===q.a),dead:false};
       });
@@ -704,7 +704,7 @@ setTimeout(function(){
     }
     function reset(m){
       mode=m; score=0; lives=3; timeLeft=60; over=false; started=true; bullet=null; parts=[]; q=null;
-      pool=U.shuffle(window.GM.pool().termq.concat(window.GM.pool().items)); pi=0; api.clearOverlay();
+      pool=U.shuffle(window.GM.pool().termq.concat(window.GM.pool().gate)); pi=0; api.clearOverlay();
       if(mode==="arcade"){
         bubbles=[]; for(let i=0;i<5;i++) bubbles.push({x:20+Math.random()*(W-40),y:100+i*60,
           vx:(Math.random()<.5?-1:1)*50,vy:(Math.random()-.5)*20,w:64,h:34,t:"",ok:true,dead:false});
@@ -764,7 +764,7 @@ setTimeout(function(){
         b.x+=b.vx*dt; b.y+=b.vy*dt;
         if(b.x<b.w/2+4){ b.x=b.w/2+4; b.vx=Math.abs(b.vx); }
         if(b.x>W-b.w/2-4){ b.x=W-b.w/2-4; b.vx=-Math.abs(b.vx); }
-        if(b.y<80){ b.y=80; b.vy=Math.abs(b.vy); }
+        if(b.y<130){ b.y=130; b.vy=Math.abs(b.vy); }
         if(b.y>H-70){ b.y=H-70; b.vy=-Math.abs(b.vy); }
       });
       if(bullet){
@@ -806,6 +806,8 @@ setTimeout(function(){
         let fs=12.5; ctx.font="800 "+fs+"px system-ui,sans-serif";
         let t=b.t;
         while(ctx.measureText(t).width>b.w-12 && fs>9){ fs-=1; ctx.font="800 "+fs+"px system-ui,sans-serif"; }
+        while(t.length>4 && ctx.measureText(t).width>b.w-12){ t=t.slice(0,-2); }
+        if(t!==b.t) t=t.slice(0,-1)+"…";
         ctx.fillText(t,b.x,b.y+1);
         ctx.restore();
       });
