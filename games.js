@@ -219,6 +219,7 @@ function hub(){
       '<div class="gm-stat"><b>'+playStreak()+'</b><span>يوم لعب متواصل</span></div>'+
       '<div class="gm-stat"><b>'+(g.total||0)+'</b><span>إجمالي النقط</span></div>'+
     '</div></div>';
+  if(window.GM.ach) h += window.GM.ach.html();
   h += '<div class="gm-sec">اختار لعبة</div><div class="gm-cards">';
   GAMES.forEach(function(gm){
     const b = bestOf(gm.id);
@@ -253,11 +254,13 @@ function openGame(id){
     over: function(opts){ overlay(opts); },
     clearOverlay: function(){ const o = $(".gm-ov"); if(o) o.remove(); },
     exit: function(){ closeGame(); },
+    stat: function(o){ try{ if(window.GM.ach) window.GM.ach.stat(o); }catch(e){} },
     award: function(score, extra){
       const isNew = saveBest(gm.id, score, extra||{});
       const gain = Math.max(1, Math.round(score/4)) + (isNew?15:0);
       grantXP(gain);
       markPlay();
+      try{ if(window.GM.ach) window.GM.ach.check(); }catch(e){}
       return {gain:gain, isNew:isNew};
     }
   };
@@ -323,7 +326,7 @@ function init(){
     (function(){ try{ return S && S.lastTab === "games"; }catch(e){ return false; } })();
   if(wantGames && typeof goTab === "function") goTab("games");
 }
-window.GM = {register:register, init:init, openGame:openGame, pool:buildPool, utils:{shuffle:shuffle, pick:pick, clamp:clamp, esc:esc, trunc:trunc}};
+window.GM = {register:register, init:init, openGame:openGame, pool:buildPool, state:{GS:GS, persist:persist, streak:playStreak, xp:function(){ return (ST()&&ST().xp)||0; }}, utils:{shuffle:shuffle, pick:pick, clamp:clamp, esc:esc, trunc:trunc}};
 })();
 
 /* ===== extra css ===== */
@@ -453,6 +456,7 @@ body.gm-playing .foot{display:none!important}
     }
     function gameOver(){
       over = true; started = false;
+      if(correctCount >= 10 && wrongCount === 0) api.stat({clean:1});
       const res = api.award(score, {combo:bestCombo, correct:correctCount});
       api.over({title:"خلصت اللعبة", big:score,
         line:(res.isNew ? "<b>رقم قياسي جديد</b><br>" : "") + "صح: "+correctCount+" · غلط: "+wrongCount+" · أعلى سلسلة: "+bestCombo+"<br>+"+res.gain+" نقطة في مستواك",
@@ -492,12 +496,13 @@ body.gm-playing .foot{display:none!important}
             e.resolved = true;
             if(P.lane === e.correct){
               e.hit = true; correctCount++; combo++; bestCombo = Math.max(bestCombo, combo);
+              api.stat({correct:1, combo:combo});
               score += 25 + Math.min(40, combo*5); flashG = 0.45;
               api.toast("صح ✓ " + e.opts[e.correct] + (combo>1 ? "  ×"+combo : ""));
               showQ(e.q.q, "✓ "+e.opts[e.correct], "ok");
               setTimeout(function(){ if(qbar.className.indexOf("ok") > -1) qbar.style.display = "none"; }, 900);
             } else {
-              combo = 0; wrongCount++; freeze = 1.7;
+              combo = 0; wrongCount++; freeze = 1.7; api.stat({wrong:1});
               showQ("✗ "+e.opts[P.lane]+" — الصح: "+e.opts[e.correct], e.q.why || "", "warn");
               hit();
             }
@@ -736,10 +741,10 @@ setTimeout(function(){
       if(mode==="arcade"){ score+=good?12:0; return; }
       bubbles.forEach(function(x){ x.dead=true; });
       if(good){
-        score+=30; flash=.35; flashBad=false; api.toast("صح ✓ "+b.t);
+        score+=30; flash=.35; flashBad=false; api.stat({correct:1, cannon:1}); api.toast("صح ✓ "+b.t);
         setTimeout(function(){ if(started&&!over) nextQ(); }, 350);
       } else {
-        lives--; flash=.45; flashBad=true; api.toast("غلط",true);
+        lives--; flash=.45; flashBad=true; api.stat({wrong:1}); api.toast("غلط",true);
         showQ("✗ "+b.t+" — الصح: "+q.a, q.why||"", "warn");
         if(lives<=0) gameOver();
         else setTimeout(function(){ if(started&&!over) nextQ(); }, 1400);
@@ -917,13 +922,13 @@ setTimeout(function(){
       const t = tiles[k];
       if(t.i === next){
         btn.classList.add("ok"); setTimeout(()=>btn.classList.add("used"),150);
-        next++; score += 8;
+        next++; score += 8; api.stat({correct:1, snippet:1});
         if(next >= tiles.length){ score += 30; idx++; setTimeout(load, 450); }
         hud();
       } else {
         btn.classList.add("bad");
         setTimeout(()=>btn.classList.remove("bad"),350);
-        wrongs++; timeLeft = Math.max(0, timeLeft-4); hud();
+        wrongs++; timeLeft = Math.max(0, timeLeft-4); api.stat({wrong:1}); hud();
         fb.className="gm-fb on"; fb.textContent="السطر اللي بعده مش ده (-4 ثواني). راجع ترتيب الكود من الأول.";
         if(timeLeft<=0) gameOver();
       }
@@ -959,4 +964,110 @@ setTimeout(function(){
     mount: mount,
     destroy: function(){ if(window.__codeCleanup) window.__codeCleanup(); }
   });
+})();
+
+/* ===== الأوسمة — achievements across study and play ===== */
+(function(){
+  const ST = window.GM.state;
+  function st(){
+    const g = ST.GS();
+    if(!g.stats) g.stats = {};
+    const d = g.stats;
+    ["correct","wrong","clean","snippet","cannon","combo"].forEach(function(k){ if(typeof d[k]!=="number") d[k]=0; });
+    if(!g.ach) g.ach = {};
+    return {g:g, d:d};
+  }
+  function studyStreak(){ try{ return (typeof streak==="function") ? streak() : 0; }catch(e){ return 0; } }
+  function unitsDone(){
+    const L = window.LESSONS, prog = (ST.GS().lessons)||{};
+    let n = 0;
+    if(!L || !L.subjects) return 0;
+    L.subjects.forEach(function(s){
+      (s.units||[]).forEach(function(u){
+        const ls = u.lessons||[];
+        if(ls.length && ls.every(function(l){ return prog[l.id] && prog[l.id].read; })) n++;
+      });
+    });
+    return n;
+  }
+  const ACH = [
+    {id:"first", name:"أول خطوة", desc:"جاوب أول سؤال في أي لعبة", test:function(c){ return c.plays>=1 || c.total>=1; }},
+    {id:"week", name:"أسبوع كامل", desc:"7 أيام متواصلة دراسة أو لعب", test:function(c){ return Math.max(c.studyStreak,c.playStreak)>=7; }},
+    {id:"combo", name:"سلسلة 10", desc:"10 إجابات صح ورا بعض", test:function(c){ return c.combo>=10; }},
+    {id:"hundred", name:"مية سؤال", desc:"100 سؤال في الألعاب", test:function(c){ return c.total>=100; }},
+    {id:"clean", name:"جولة نضيفة", desc:"10 صح في عدّاء البايت من غير غلطة", test:function(c){ return c.clean>=1; }},
+    {id:"code", name:"مبرمج", desc:"خلّصت 10 سطور كود صح", test:function(c){ return c.snippet>=10; }},
+    {id:"sniper", name:"قناص", desc:"25 إصابة صح بالمدفع", test:function(c){ return c.cannon>=25; }},
+    {id:"unit", name:"وحدة كاملة", desc:"خلّصت كل دروس وحدة", test:function(c){ return c.units>=1; }},
+    {id:"level5", name:"مستوى 5", desc:"وصلت للمستوى الخامس", test:function(c){ return c.level>=5; }},
+    {id:"legend", name:"أسطورة", desc:"500 سؤال — نادر", rare:true, test:function(c){ return c.total>=500; }}
+  ];
+  function ctx(){
+    const r = st(), g = r.g, d = r.d;
+    return {plays:g.plays||0, playStreak:ST.streak(), studyStreak:studyStreak(),
+      combo:d.combo, clean:d.clean, snippet:d.snippet, cannon:d.cannon,
+      total:d.correct+d.wrong, units:unitsDone(), level:Math.floor(ST.xp()/150)+1};
+  }
+  function check(){
+    const r = st(), c = ctx(), fresh = [];
+    ACH.forEach(function(a){
+      if(!r.g.ach[a.id] && a.test(c)){ r.g.ach[a.id] = Date.now(); fresh.push(a); }
+    });
+    if(fresh.length) ST.persist();
+    return fresh;
+  }
+  function stat(o){
+    const r = st(), d = r.d;
+    if(o.correct) d.correct += o.correct;
+    if(o.wrong) d.wrong += o.wrong;
+    if(o.clean) d.clean += o.clean;
+    if(o.snippet) d.snippet += o.snippet;
+    if(o.cannon) d.cannon += o.cannon;
+    if(o.combo && o.combo > d.combo) d.combo = o.combo;
+    ST.persist();
+    const fresh = check();
+    if(fresh.length) announce(fresh);
+  }
+  function announce(list){
+    const el = document.createElement("div");
+    el.className = "gm-achpop";
+    el.innerHTML = '<b>وسام جديد</b><span>'+list.map(function(a){ return a.name; }).join(" · ")+'</span>';
+    document.body.appendChild(el);
+    setTimeout(function(){ el.classList.add("out"); }, 2400);
+    setTimeout(function(){ el.remove(); }, 3000);
+  }
+  function html(){
+    const r = st(), got = r.g.ach || {};
+    const n = ACH.filter(function(a){ return got[a.id]; }).length;
+    let h = '<div class="gm-sec" style="display:flex;align-items:center;justify-content:space-between">'+
+      '<span>الأوسمة</span><span class="gm-tag g">'+n+" / "+ACH.length+'</span></div>';
+    h += '<div class="gm-achgrid">';
+    ACH.forEach(function(a){
+      const on = !!got[a.id];
+      h += '<div class="gm-ach'+(on?" on":"")+(a.rare?" rare":"")+'" title="'+a.desc+'">'+
+        '<div class="ic">'+(on?"★":"☆")+'</div><div class="nm">'+a.name+'</div>'+
+        '<div class="ds">'+a.desc+'</div></div>';
+    });
+    h += '</div>';
+    return h;
+  }
+  const css = document.createElement("style");
+  css.textContent = `
+.gm-achgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(min-width:680px){.gm-achgrid{grid-template-columns:repeat(5,1fr)}}
+.gm-ach{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center;opacity:.55}
+.gm-ach.on{opacity:1;border-color:rgba(37,99,235,.45);box-shadow:var(--shadow)}
+.gm-ach.rare.on{border-color:rgba(217,119,6,.6);background:linear-gradient(180deg,rgba(251,191,36,.12),transparent)}
+.gm-ach .ic{font-size:19px;line-height:1;color:var(--tx2)}
+.gm-ach.on .ic{color:#f59e0b}
+.gm-ach .nm{font-size:12px;font-weight:800;margin-top:5px}
+.gm-ach .ds{font-size:10.5px;color:var(--tx2);margin-top:2px;line-height:1.45}
+.gm-achpop{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:70;background:var(--ok);color:#fff;
+  padding:10px 16px;border-radius:14px;box-shadow:var(--shadow);text-align:center;font-size:12.5px;transition:opacity .5s}
+.gm-achpop b{display:block;font-size:13px}
+.gm-achpop.out{opacity:0}
+`;
+  document.head.appendChild(css);
+  window.GM.ach = {check:check, stat:stat, html:html, list:ACH};
+  setTimeout(function(){ try{ const f = check(); if(f.length) announce(f); }catch(e){} }, 400);
 })();
