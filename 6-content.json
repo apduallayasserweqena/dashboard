@@ -1,0 +1,81 @@
+{
+ "v": 1,
+ "kdf": {
+  "name": "PBKDF2",
+  "hash": "SHA-256",
+  "iter": 300000,
+  "salt": "JrUgSLvHEgGrR0GiZQ1TKQ=="
+ },
+ "cipher": {
+  "name": "AES-GCM",
+  "len": 256
+ },
+ "files": [
+  {
+   "name": "lessons-data.js",
+   "bin": "enc-lessons-data.bin",
+   "iv": "fzuhVw41DQRs4XSf",
+   "v": "759af387",
+   "plain": 280572,
+   "enc": 280588
+  },
+  {
+   "name": "lessons-econ.js",
+   "bin": "enc-lessons-econ.bin",
+   "iv": "BBpW644HxVXoauUl",
+   "v": "0b66364f",
+   "plain": 68054,
+   "enc": 68070
+  },
+  {
+   "name": "lessons-math.js",
+   "bin": "enc-lessons-math.bin",
+   "iv": "qE94iszJ3sZ7jSn6",
+   "v": "57eb301c",
+   "plain": 138313,
+   "enc": 138329
+  },
+  {
+   "name": "lessons-social.js",
+   "bin": "enc-lessons-social.bin",
+   "iv": "91kFVS2OSHPqVZ0m",
+   "v": "30f0c344",
+   "plain": 289104,
+   "enc": 289120
+  },
+  {
+   "name": "lessons-eng.js",
+   "bin": "enc-lessons-eng.bin",
+   "iv": "EQWPTB7miS3Iblxf",
+   "v": "53f636d7",
+   "plain": 163318,
+   "enc": 163334
+  },
+  {
+   "name": "lessons-ar.js",
+   "bin": "enc-lessons-ar.bin",
+   "iv": "0SMr1eTZaAiP3gLs",
+   "v": "d2deb526",
+   "plain": 40540,
+   "enc": 40556
+  },
+  {
+   "name": "lessons-rel.js",
+   "bin": "enc-lessons-rel.bin",
+   "iv": "dr2I1QCZ3nHik2PN",
+   "v": "b1f42cbd",
+   "plain": 493,
+   "enc": 509
+  },
+  {
+   "name": "lessons-g3.js",
+   "bin": "enc-lessons-g3.bin",
+   "iv": "OCa6lc30jgBc6v7V",
+   "v": "e47661c2",
+   "plain": 38575,
+   "enc": 38591
+  }
+ ],
+ "built": "2026-12-07T19:16",
+ "ver": 1796664642096
+}
