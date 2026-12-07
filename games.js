@@ -845,3 +845,113 @@ setTimeout(function(){
     destroy: function(){ if(window.__cannonCleanup) window.__cannonCleanup(); }
   });
 })();
+
+/* ===== 3) ركّب الكود — code ordering ===== */
+(function(){
+  const U = window.GM.utils, esc = U.esc;
+  const SNIPS = [
+    {t:"useState counter", ar:"عدّاد بسيط بـ useState", lines:[
+      "const [count, setCount] = useState(0);",
+      "function handleClick() {",
+      "  setCount(count + 1);",
+      "}",
+      "<button onClick={handleClick}>{count}</button>"]},
+    {t:"useEffect fetch", ar:"جلب بيانات أول ما المكوّن يظهر", lines:[
+      "const [data, setData] = useState(null);",
+      "useEffect(() => {",
+      "  fetch('/api/items').then(r => r.json()).then(setData);",
+      "}, []);",
+      "if (!data) return <p>Loading...</p>;"]},
+    {t:"props component", ar:"مكوّن بياخد props", lines:[
+      "function Welcome(props) {",
+      "  return <h1>Hello {props.name}</h1>;",
+      "}",
+      "export default Welcome;"]},
+    {t:"React Router", ar:"راوتس الصفحات", lines:[
+      "import { BrowserRouter, Routes, Route } from 'react-router-dom';",
+      "<BrowserRouter>",
+      "  <Routes>",
+      "    <Route path='/' element={<Home />} />",
+      "  </Routes>",
+      "</BrowserRouter>"]},
+    {t:"custom hook", ar:"هوك مخصص بيرجّع حالة ودالة", lines:[
+      "function useCounter() {",
+      "  const [n, setN] = useState(0);",
+      "  return { n, inc: () => setN(n + 1) };",
+      "}"]},
+    {t:"Context provider", ar:"مشاركة قيمة بدون props", lines:[
+      "const ThemeContext = createContext('light');",
+      "<ThemeContext.Provider value='dark'>",
+      "  <Toolbar />",
+      "</ThemeContext.Provider>"]}
+  ];
+  let raf = 0;
+  function mount(hostEl, api){
+    hostEl.innerHTML = '<div class="gm-dom"><div id="csTop" class="gm-hud" style="justify-content:center;margin-bottom:8px"></div>'+
+      '<div class="qm ar" id="csQ"></div><div class="gm-tiles" id="csTiles"></div>'+
+      '<div class="gm-fb" id="csFb"></div></div>';
+    const top=hostEl.querySelector("#csTop"), qel=hostEl.querySelector("#csQ"),
+          tel=hostEl.querySelector("#csTiles"), fb=hostEl.querySelector("#csFb");
+    let score=0, lives=3, timeLeft=120, order=[], tiles=[], next=0, idx=0, started=false, over=false, timer=0;
+    function hud(){
+      top.innerHTML = api.pill("نقط "+score)+api.pill("❤".repeat(Math.max(0,lives)),"life")+api.pill(Math.ceil(timeLeft)+"ث")+api.pill((idx+1)+"/"+SNIPS.length);
+    }
+    function load(){
+      const s = SNIPS[idx % SNIPS.length];
+      const correct = s.lines;
+      tiles = U.shuffle(correct.map(function(l,i){ return {l:l, i:i}; }));
+      next = 0;
+      qel.innerHTML = "<b>"+esc(s.t)+"</b><small>"+esc(s.ar)+" — دوس السطور بالترتيب الصح</small>";
+      tel.innerHTML = tiles.map(function(t,k){ return '<button class="gm-tile" data-k="'+k+'">'+esc(t.l)+'</button>'; }).join("");
+      Array.from(tel.querySelectorAll("[data-k]")).forEach(function(b){ b.onclick=()=>tap(+b.dataset.k, b); });
+      fb.className="gm-fb"; fb.textContent="";
+      hud();
+    }
+    function tap(k, btn){
+      if(!started||over||btn.classList.contains("used")) return;
+      const t = tiles[k];
+      if(t.i === next){
+        btn.classList.add("ok"); setTimeout(()=>btn.classList.add("used"),150);
+        next++; score += 8;
+        if(next >= tiles.length){ score += 30; idx++; setTimeout(load, 450); }
+        hud();
+      } else {
+        btn.classList.add("bad");
+        setTimeout(()=>btn.classList.remove("bad"),350);
+        lives--; hud();
+        fb.className="gm-fb on"; fb.textContent="السطر اللي بعده مش ده. راجع ترتيب الكود من الأول.";
+        if(lives<=0) gameOver();
+      }
+    }
+    function gameOver(){
+      over=true; started=false; clearInterval(timer);
+      const res = api.award(score,{});
+      api.over({title:"خلصت", big:score,
+        line:(res.isNew?"<b>رقم قياسي جديد</b><br>":"")+"+"+res.gain+" نقطة في مستواك",
+        buttons:[{label:"العب تاني", fn:startMenu},{label:"الساحة", ghost:true, fn:function(){api.exit();}}]});
+    }
+    function startMenu(){
+      over=false; started=false; clearInterval(timer);
+      qel.innerHTML=""; tel.innerHTML=""; fb.className="gm-fb";
+      api.clearOverlay(); hud();
+      api.over({title:"ركّب الكود",
+        line:"سطور React مبعترة. دوس على السطر اللي بيجي الأول، وبعده اللي بعده، لحد ما الكود يبقى صح. 3 قلوب و120 ثانية.",
+        buttons:[{label:"ابدأ", fn:function(){ score=0; lives=3; timeLeft=120; idx=0; over=false; started=true;
+          api.clearOverlay(); load();
+          clearInterval(timer);
+          timer=setInterval(function(){ if(!started||over) return; timeLeft-=0.5;
+            if(timeLeft<=0){ timeLeft=0; hud(); gameOver(); return; } hud(); },500);
+        }}]});
+    }
+    startMenu(); hud();
+    window.__codeCleanup=function(){ clearInterval(timer); };
+  }
+  window.GM.register({
+    id:"code", name:"ركّب الكود",
+    icon:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8 5 12l4 4"/><path d="M15 8l4 4-4 4"/><path d="M13 5 11 19"/></svg>',
+    desc:"سطور React مبعترة — رتّبها بالترتيب الصح قبل ما الوقت يخلص.",
+    tags:["React","تفكير وترتيب"],
+    mount: mount,
+    destroy: function(){ if(window.__codeCleanup) window.__codeCleanup(); }
+  });
+})();
