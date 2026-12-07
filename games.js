@@ -894,9 +894,9 @@ setTimeout(function(){
       '<div class="gm-fb" id="csFb"></div></div>';
     const top=hostEl.querySelector("#csTop"), qel=hostEl.querySelector("#csQ"),
           tel=hostEl.querySelector("#csTiles"), fb=hostEl.querySelector("#csFb");
-    let score=0, lives=3, timeLeft=120, order=[], tiles=[], next=0, idx=0, started=false, over=false, timer=0;
+    let score=0, wrongs=0, timeLeft=120, tiles=[], next=0, idx=0, started=false, over=false, timer=0;
     function hud(){
-      top.innerHTML = api.pill("نقط "+score)+api.pill("❤".repeat(Math.max(0,lives)),"life")+api.pill(Math.ceil(timeLeft)+"ث")+api.pill((idx+1)+"/"+SNIPS.length);
+      top.innerHTML = api.pill("نقط "+score)+api.pill(Math.ceil(timeLeft)+"ث")+api.pill((idx+1)+"/"+SNIPS.length)+api.pill("أخطاء "+wrongs);
     }
     function load(){
       const s = SNIPS[idx % SNIPS.length];
@@ -920,9 +920,9 @@ setTimeout(function(){
       } else {
         btn.classList.add("bad");
         setTimeout(()=>btn.classList.remove("bad"),350);
-        lives--; hud();
-        fb.className="gm-fb on"; fb.textContent="السطر اللي بعده مش ده. راجع ترتيب الكود من الأول.";
-        if(lives<=0) gameOver();
+        wrongs++; timeLeft = Math.max(0, timeLeft-4); hud();
+        fb.className="gm-fb on"; fb.textContent="السطر اللي بعده مش ده (-4 ثواني). راجع ترتيب الكود من الأول.";
+        if(timeLeft<=0) gameOver();
       }
     }
     function gameOver(){
@@ -937,8 +937,8 @@ setTimeout(function(){
       qel.innerHTML=""; tel.innerHTML=""; fb.className="gm-fb";
       api.clearOverlay(); hud();
       api.over({title:"ركّب الكود",
-        line:"سطور React مبعترة. دوس على السطر اللي بيجي الأول، وبعده اللي بعده، لحد ما الكود يبقى صح. 3 قلوب و120 ثانية.",
-        buttons:[{label:"ابدأ", fn:function(){ score=0; lives=3; timeLeft=120; idx=0; over=false; started=true;
+        line:"سطور React مبعترة. دوس على السطر اللي بيجي الأول، وبعده اللي بعده، لحد ما الكود يبقى صح. 120 ثانية، وكل غلطة بتاخد 4 ثواني.",
+        buttons:[{label:"ابدأ", fn:function(){ score=0; wrongs=0; timeLeft=120; idx=0; over=false; started=true;
           api.clearOverlay(); load();
           clearInterval(timer);
           timer=setInterval(function(){ if(!started||over) return; timeLeft-=0.5;
