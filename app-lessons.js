@@ -1,6 +1,9 @@
 /* ===== الدروس والمكتبة — extension module ===== */
 /* extra lesson packs: loaded in order before this module boots */
 (function(){
+  /* الحزم بقت مشفّرة: lock.js بيفكها ويشغّلها قبل ما الملف ده يتحمّل، وبيسيب علامة __PACKS_PRELOADED__.
+     لو العلامة موجودة منعملش document.write (وده كان هيشيل الصفحة كلها بعد التحميل). */
+  if(window.__PACKS_PRELOADED__){ return; }
   var packs=['lessons-econ.js','lessons-math.js','lessons-social.js','lessons-eng.js','lessons-ar.js','lessons-rel.js','lessons-g3.js'];
   for(var i=0;i<packs.length;i++){ document.write('<script src="'+packs[i]+'"><\/script>'); }
 })();
