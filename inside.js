@@ -163,7 +163,7 @@
 
     /* furniture per kind */
     const wood = ["#4a3624","#5d452c","#33241a"];
-    if(kind==="library" || kind==="shop" || kind==="pharmacy" || kind==="house"){
+    if(kind==="library"){
       box(-2.92,-1.86,0,2.2,z-0.55,z-0.05, "#3a2b1c","#4b3826","#2a1f14");
       for(let i=0;i<8;i++){
         const by = 0.22 + i*0.255;
@@ -376,16 +376,272 @@
       box(-1.25,-0.85,0,0.48,3.85,4.2, "#3b4658","#4a5670","#28303e");
       /* the one who writes it */
       figure(-0.95, 4.15, 1.66, "#3b6ea8", true);
-    } else if(kind==="cafe" || kind==="bakery"){
-      box(-3.05,-1.2,0,1.05,z-0.6,z-0.05, "#4a2f1c","#5c3b23","#33200f"); /* counter */
-      box(-3.0,-1.25,1.05,1.12,z-0.62,z-0.02, "#7d5a35","#8d6740","#5a3d22");
-      for(let i=0;i<3;i++){
-        const cx=-2.8+i*0.55;
-        box(cx-0.16,cx+0.16,1.12,1.3,z-0.4,z-0.16, "#c9a86a","#d8b97b","#a88b52");
+    } else if(kind==="cafe"){
+      /* the barista, drawn first so the counter sits in front of him */
+      figure(-1.75, 6.05, 1.68, "#7a4a2a", true);
+      /* counter, pulled in from the wall so it reads */
+      box(-2.55,-1.00,0,1.02,3.30,5.60, "#3a2417","#4a3020","#25160d");
+      box(-2.58,-0.97,1.02,1.10,3.27,5.63, "#8a6a4a","#9d7c58","#6a4d33");
+      /* espresso machine */
+      box(-2.44,-1.72,1.10,1.62,3.60,4.02, "#8d99a6","#a9b4bf","#5d6875");
+      box(-2.40,-1.76,1.28,1.40,3.99,4.06, "#c8d2dc","#dde6ee","#8d99a6");
+      /* two cups */
+      for(let i=0;i<2;i++){
+        const cx = -2.28 + i*0.26;
+        box(cx-0.055,cx+0.055,1.10,1.21,4.22,4.33, "#f0ece4","#ffffff","#cfc8bd");
       }
-      box(0.9,2.1,0,0.72,2.6,3.3, "#3b2a1c","#4a3524","#2a1d12");          /* table */
-      box(0.95,1.35,0,0.45,1.6,1.95, "#2f3a4a","#3a4658","#222a36");        /* chair */
-      box(1.7,2.05,0,0.45,2.9,3.25, "#2f3a4a","#3a4658","#222a36");
+      /* glass case with cakes */
+      box(-2.44,-1.20,1.10,1.14,4.62,5.48, "#c9d4de","#dfe8f0","#94a3b0");
+      for(let i=0;i<3;i++){
+        const cx = -2.32 + i*0.36;
+        box(cx-0.12,cx+0.12,1.14,1.29,4.78+i*0.20,4.96+i*0.20, "#d9a06a","#e8b47c","#a87848");
+      }
+      quad(ip(-2.44,1.10,4.62), ip(-1.20,1.10,4.62), ip(-1.20,1.50,4.62), ip(-2.44,1.50,4.62), "rgba(210,235,255,.12)", "rgba(210,235,255,.36)");
+      /* menu board on the back wall */
+      const mz2 = z-0.06;
+      quad(ip(0.50,1.30,mz2), ip(2.60,1.30,mz2), ip(2.60,2.22,mz2), ip(0.50,2.22,mz2), "#182a24", "rgba(253,230,138,.45)");
+      const mb = ip(0.66,2.02,mz2);
+      if(mb){
+        ctx.textAlign="left"; ctx.textBaseline="alphabetic";
+        ctx.fillStyle="rgba(245,250,245,.92)";
+        ctx.font = "700 " + Math.max(9, 0.115*mb.s).toFixed(1) + "px ui-sans-serif,system-ui,sans-serif";
+        ctx.fillText("قهوة 10", mb.x, mb.y);
+        ctx.fillText("شاي 5", mb.x, mb.y + 0.24*mb.s);
+        ctx.fillText("كيك 15", mb.x, mb.y + 0.48*mb.s);
+        ctx.textAlign="right";
+        ctx.font = "700 " + Math.max(7, 0.072*mb.s).toFixed(1) + "px ui-monospace,Menlo,monospace";
+        ctx.fillStyle = "rgba(253,230,138,.80)";
+        ctx.fillText("Coffee 10", mb.x + 1.78*mb.s, mb.y);
+        ctx.fillText("Tea 5", mb.x + 1.78*mb.s, mb.y + 0.24*mb.s);
+        ctx.fillText("Cake 15", mb.x + 1.78*mb.s, mb.y + 0.48*mb.s);
+      }
+      /* two tables, each with a chair behind it */
+      for(let i=0;i<2;i++){
+        const tx = 0.95, tz = 3.15 + i*1.90;
+        /* chair: seat and back, standing behind the table */
+        box(tx-0.26,tx+0.26,0,0.44,tz+0.62,tz+0.98, "#3a4658","#46586c","#252e3a");
+        box(tx-0.26,tx+0.26,0.44,0.92,tz+0.92,tz+1.00, "#3a4658","#46586c","#252e3a");
+        /* table */
+        box(tx-0.46,tx+0.46,0.66,0.74,tz-0.44,tz+0.44, "#4a3524","#5c452c","#2f2016");
+        box(tx-0.07,tx+0.07,0,0.66,tz-0.07,tz+0.07, "#2f2016","#3a2a1c","#1d130c");
+        box(tx-0.36,tx+0.36,0.10,0.16,tz-0.36,tz+0.36, "#2f2016","#3a2a1c","#1d130c");
+        /* a cup on the table */
+        const cup = ip(tx+0.10, 0.74, tz-0.02);
+        if(cup){
+          ctx.fillStyle="#f0ece4"; ctx.beginPath();
+          ctx.ellipse(cup.x, cup.y, 0.055*cup.s, 0.030*cup.s, 0, 0, 6.2832); ctx.fill();
+        }
+      }
+      /* steam drifting off a cup on the counter */
+      { const sp = ip(-2.15,1.24,4.27);
+        if(sp){
+          for(let i=0;i<3;i++){
+            const ph = ((t*0.00035) + i*0.33) % 1;
+            ctx.fillStyle = "rgba(235,245,255," + (0.30*(1-ph)).toFixed(3) + ")";
+            ctx.beginPath();
+            ctx.arc(sp.x + Math.sin(ph*6 + i)*0.05*sp.s, sp.y - ph*0.42*sp.s, (0.045+0.03*ph)*sp.s, 0, 6.2832);
+            ctx.fill();
+          }
+        } }
+      setCapCafe(t);
+    } else if(kind==="bakery"){
+      /* brick oven on the left, mouth glowing */
+      box(-2.95,-1.85,0,1.95,3.35,5.25, "#5a3526","#6b4230","#3a2016");
+      { const a = ip(-2.85,0.30,5.27), b2 = ip(-1.95,1.32,5.27);
+        if(a && b2){
+          const w2 = b2.x-a.x, h2 = a.y-b2.y;
+          const pulse = 0.70 + 0.10*Math.sin(t*0.0016);
+          const g2 = ctx.createRadialGradient(a.x+w2/2, b2.y+h2*0.62, 4, a.x+w2/2, b2.y+h2*0.62, Math.max(w2,h2)*0.95);
+          g2.addColorStop(0, "rgba(255,198,96," + pulse.toFixed(2) + ")");
+          g2.addColorStop(0.55, "rgba(240,120,40," + (pulse*0.55).toFixed(2) + ")");
+          g2.addColorStop(1, "rgba(120,40,10,0)");
+          ctx.fillStyle = g2;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(a.x, b2.y + h2*0.35);
+          ctx.quadraticCurveTo(a.x+w2/2, b2.y - h2*0.18, a.x+w2, b2.y + h2*0.35);
+          ctx.lineTo(a.x+w2, a.y);
+          ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = "rgba(255,220,150,.45)"; ctx.lineWidth = Math.max(1, 0.02*(a.s||20));
+          ctx.stroke();
+        } }
+      /* bread racks on the right wall */
+      for(let sh=0; sh<3; sh++){
+        const sy = 0.55 + sh*0.62;
+        quad(ip(0.35,sy,z-0.78), ip(2.55,sy,z-0.78), ip(2.55,sy,z-0.12), ip(0.35,sy,z-0.12), "#6b4a2e");
+        for(let k=0;k<6;k++){
+          const lc = ip(0.48 + k*0.34, sy+0.09, z-0.45);
+          if(lc){
+            ctx.fillStyle = "#c9903f"; ctx.beginPath();
+            ctx.ellipse(lc.x, lc.y, 0.14*lc.s, 0.075*lc.s, 0, 0, 6.2832); ctx.fill();
+            ctx.fillStyle = "rgba(255,228,175,.45)"; ctx.beginPath();
+            ctx.ellipse(lc.x-0.03*lc.s, lc.y-0.02*lc.s, 0.06*lc.s, 0.025*lc.s, 0, 0, 6.2832); ctx.fill();
+          }
+        }
+      }
+      /* flour sacks on the floor */
+      for(let i=0;i<2;i++){
+        const c = ip(-1.30+i*0.52, 0.30, 5.85+i*0.28);
+        if(c){
+          ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.beginPath();
+          ctx.ellipse(c.x, c.y+0.24*c.s, 0.20*c.s, 0.05*c.s, 0, 0, 6.2832); ctx.fill();
+          ctx.fillStyle = "#d6cab2"; ctx.beginPath();
+          ctx.ellipse(c.x, c.y, 0.20*c.s, 0.25*c.s, 0, 0, 6.2832); ctx.fill();
+          ctx.fillRect(c.x-0.07*c.s, c.y-0.33*c.s, 0.14*c.s, 0.12*c.s);
+          ctx.strokeStyle = "rgba(0,0,0,.22)"; ctx.lineWidth = Math.max(1,0.012*c.s);
+          ctx.beginPath(); ctx.moveTo(c.x-0.07*c.s, c.y-0.22*c.s); ctx.lineTo(c.x+0.07*c.s, c.y-0.22*c.s); ctx.stroke();
+        }
+      }
+      /* work table with a tray of loaves */
+      box(0.15,1.75,0,0.72,3.15,4.25, "#4a3524","#5c452c","#2f2016");
+      box(0.12,1.78,0.72,0.78,3.12,4.28, "#8a6a4a","#9d7c58","#6a4d33");
+      box(0.40,1.50,0.78,0.84,3.35,4.05, "#9aa6b2","#b0bcc8","#6f7a86");
+      for(let i=0;i<3;i++){
+        const lc = ip(0.55+i*0.32, 0.96, 3.70);
+        if(lc){
+          ctx.fillStyle = "#c9903f"; ctx.beginPath();
+          ctx.ellipse(lc.x, lc.y, 0.13*lc.s, 0.07*lc.s, 0, 0, 6.2832); ctx.fill();
+        }
+      }
+      /* the baker */
+      figure(1.52, 4.95, 1.68, "#cfc7b4", true);
+      setCapBakery(t);
+    } else if(kind==="shop"){
+      /* the shopkeeper, behind the counter */
+      figure(-0.18, 6.10, 1.68, "#4a6b8a", true);
+      /* two shelf units on the back wall */
+      for(let u=0;u<2;u++){
+        const ux0 = -2.65 + u*3.00, ux1 = ux0 + 1.95, uz = z-0.55;
+        box(ux0,ux1,0,2.05,uz-0.35,uz-0.05, "#3a2b1c","#4b3826","#2a1f14");
+        for(let sh=0; sh<4; sh++){
+          const sy = 0.30 + sh*0.46;
+          quad(ip(ux0,sy,uz-0.06), ip(ux1,sy,uz-0.06), ip(ux1,sy,uz-0.34), ip(ux0,sy,uz-0.34), "#6b533a");
+          const cols=["#8a3b2e","#2e5a8a","#3f7a4a","#8a7a2e","#5a3a7a","#b0703a"];
+          for(let k=0;k<6;k++){
+            const bx = ux0 + 0.14 + k*0.30;
+            const bh = 0.20 + ((k*5+sh*3+u) % 4)*0.035;
+            const b0 = ip(bx,sy+0.02,uz-0.30), b1 = ip(bx+0.22,sy+0.02,uz-0.30), b2 = ip(bx+0.22,sy+0.02+bh,uz-0.30), b3 = ip(bx,sy+0.02+bh,uz-0.30);
+            quad(b0,b1,b2,b3, cols[(k+sh+u)%6]);
+            const c0 = ip(bx+0.04,sy+0.02+bh*0.55,uz-0.31), c1 = ip(bx+0.18,sy+0.02+bh*0.55,uz-0.31);
+            if(c0&&c1){ ctx.strokeStyle="rgba(255,255,255,.35)"; ctx.lineWidth=Math.max(1,0.010*(c0.s||20));
+              ctx.beginPath(); ctx.moveTo(c0.x,c0.y); ctx.lineTo(c1.x,c1.y); ctx.stroke(); }
+          }
+        }
+      }
+      /* counter with a till and a scale */
+      box(-2.55,-0.95,0,1.00,3.35,5.30, "#3a2417","#4a3020","#25160d");
+      box(-2.58,-0.92,1.00,1.08,3.32,5.33, "#8a6a4a","#9d7c58","#6a4d33");
+      box(-2.45,-1.95,1.08,1.44,4.45,4.95, "#8d99a6","#a9b4bf","#5d6875");   /* till */
+      quad(ip(-2.40,1.16,4.45), ip(-2.00,1.16,4.45), ip(-2.00,1.36,4.45), ip(-2.40,1.36,4.45), "#0f2a22");
+      box(-1.85,-1.35,1.08,1.30,4.00,4.30, "#c8d2dc","#dde6ee","#8d99a6");   /* scale */
+      /* crates of produce on the floor */
+      box(0.95,2.05,0,0.42,4.60,5.40, "#6b4a2e","#7d5a38","#4a3220");
+      for(let i=0;i<7;i++){
+        const c = ip(1.12 + (i%4)*0.24, 0.52, 4.78 + Math.floor(i/4)*0.30);
+        if(c){ ctx.fillStyle = (i%2) ? "#d9863a" : "#7a9a3a"; ctx.beginPath();
+          ctx.arc(c.x, c.y, 0.085*c.s, 0, 6.2832); ctx.fill(); }
+      }
+      /* a basket by the door */
+      { const bk = ip(0.35, 0.16, 5.95);
+        if(bk){
+          ctx.fillStyle="#a8823f"; ctx.beginPath();
+          ctx.ellipse(bk.x, bk.y, 0.24*bk.s, 0.13*bk.s, 0, 0, 6.2832); ctx.fill();
+          ctx.strokeStyle="rgba(0,0,0,.3)"; ctx.lineWidth=Math.max(1,0.012*bk.s);
+          ctx.beginPath(); ctx.ellipse(bk.x, bk.y-0.06*bk.s, 0.24*bk.s, 0.10*bk.s, 0, 3.34, 6.08); ctx.stroke();
+        } }
+      setCapShop(t);
+    } else if(kind==="pharmacy"){
+      /* the pharmacist in a white coat */
+      figure(-0.18, 6.10, 1.68, "#e8eef5", true);
+      /* shelves of medicine boxes on the back wall */
+      for(let u=0;u<2;u++){
+        const ux0 = -2.60 + u*2.70, ux1 = ux0 + 1.90, uz = z-0.52;
+        box(ux0,ux1,0,2.10,uz-0.32,uz-0.05, "#22343a","#2c4249","#162226");
+        for(let sh=0; sh<4; sh++){
+          const sy = 0.34 + sh*0.46;
+          quad(ip(ux0,sy,uz-0.06), ip(ux1,sy,uz-0.06), ip(ux1,sy,uz-0.32), ip(ux0,sy,uz-0.32), "#39525a");
+          for(let k=0;k<7;k++){
+            const bx = ux0 + 0.12 + k*0.26;
+            const bh = 0.18 + ((k*3+sh) % 3)*0.04;
+            const cols=["#e8eef5","#e8eef5","#d9534f","#5cb85c","#e8eef5","#4a90d9","#e8eef5"];
+            const b0 = ip(bx,sy+0.02,uz-0.28), b1 = ip(bx+0.18,sy+0.02,uz-0.28), b2 = ip(bx+0.18,sy+0.02+bh,uz-0.28), b3 = ip(bx,sy+0.02+bh,uz-0.28);
+            quad(b0,b1,b2,b3, cols[(k+sh)%7]);
+            const d0 = ip(bx+0.04,sy+0.02+bh*0.5,uz-0.29), d1 = ip(bx+0.14,sy+0.02+bh*0.5,uz-0.29);
+            if(d0&&d1){ ctx.strokeStyle="rgba(20,40,50,.5)"; ctx.lineWidth=Math.max(1,0.008*(d0.s||20));
+              ctx.beginPath(); ctx.moveTo(d0.x,d0.y); ctx.lineTo(d1.x,d1.y); ctx.stroke(); }
+          }
+        }
+      }
+      /* glowing green cross on the wall */
+      { const cx0 = 2.10, cy0 = 1.70, cw = 0.28, ch = 0.44;
+        const p1 = ip(cx0,cy0,z-0.06), p2 = ip(cx0+ch,cy0,z-0.06);
+        if(p1 && p2){
+          const ccx = (p1.x+p2.x)/2, ccy = p1.y - (p2.x-p1.x)/2;
+          const g7 = ctx.createRadialGradient(ccx,ccy,2,ccx,ccy,(p2.x-p1.x)*0.9);
+          g7.addColorStop(0,"rgba(90,220,150,.35)"); g7.addColorStop(1,"rgba(90,220,150,0)");
+          ctx.fillStyle=g7; ctx.beginPath(); ctx.arc(ccx,ccy,(p2.x-p1.x)*0.9,0,6.2832); ctx.fill();
+          const arm = (p2.x-p1.x)/3;
+          ctx.fillStyle = "#3ecf8e";
+          ctx.fillRect(ccx-arm/2, ccy-arm*1.5, arm, arm*3);
+          ctx.fillRect(ccx-arm*1.5, ccy-arm/2, arm*3, arm);
+        } }
+      /* counter with a glass top */
+      box(-2.55,-0.95,0,1.02,3.35,5.30, "#22343a","#2c4249","#162226");
+      box(-2.58,-0.92,1.02,1.10,3.32,5.33, "#9fb3ba","#b6c8ce","#6f858c");
+      box(-2.40,-1.90,1.10,1.46,4.45,4.95, "#8d99a6","#a9b4bf","#5d6875");
+      /* small scale and jars on the counter */
+      box(-1.70,-1.30,1.10,1.26,4.05,4.35, "#c8d2dc","#dde6ee","#8d99a6");
+      for(let i=0;i<3;i++){
+        const c = ip(-2.30 + i*0.34, 1.24, 3.80);
+        if(c){
+          ctx.fillStyle="rgba(220,240,240,.35)"; ctx.beginPath();
+          ctx.ellipse(c.x, c.y, 0.075*c.s, 0.10*c.s, 0, 0, 6.2832); ctx.fill();
+          ctx.strokeStyle="rgba(255,255,255,.5)"; ctx.lineWidth=1; ctx.stroke();
+        }
+      }
+      setCapPharm(t);
+    } else if(kind==="house"){
+      /* sofa on the left, facing the room */
+      box(-2.85,-1.35,0,0.46,4.35,5.95, "#3f4f63","#4c5e75","#28323f");     /* seat */
+      box(-2.85,-1.35,0.46,1.02,5.72,5.95, "#3f4f63","#4c5e75","#28323f");  /* back */
+      box(-2.85,-2.58,0,0.66,4.35,5.95, "#3f4f63","#4c5e75","#28323f");     /* arm */
+      box(-1.62,-1.35,0,0.66,4.35,5.95, "#3f4f63","#4c5e75","#28323f");     /* arm */
+      for(let i=0;i<2;i++){
+        box(-2.58+i*0.60, -2.10+i*0.60, 0.46, 0.56, 5.50, 5.72, "#5a6b82","#6a7d96","#3a4658");
+      }
+      /* low table in front of the sofa */
+      box(-2.55,-1.30,0,0.42,3.15,4.05, "#5a422c","#6b4f35","#3a2a1c");
+      box(-2.60,-1.25,0.42,0.48,3.10,4.10, "#7d5f42","#8d6d4c","#5a422c");
+      /* TV on a stand, right wall */
+      box(1.15,2.75,0,0.55,5.75,6.15, "#3a2a1c","#4a3524","#251a10");
+      box(1.30,2.60,0.60,1.55,5.78,5.88, "#141a22","#1b232d","#0c1016");
+      { const tv = ip(1.95,1.08,5.77);
+        if(tv){
+          const g8 = ctx.createRadialGradient(tv.x,tv.y,3,tv.x,tv.y,0.85*tv.s);
+          g8.addColorStop(0,"rgba(110,180,255,.20)"); g8.addColorStop(1,"rgba(110,180,255,0)");
+          ctx.fillStyle=g8; ctx.beginPath(); ctx.arc(tv.x,tv.y,0.85*tv.s,0,6.2832); ctx.fill();
+          ctx.fillStyle="rgba(120,180,255,.18)";
+          quad(ip(1.36,0.66,5.77), ip(2.54,0.66,5.77), ip(2.54,1.49,5.77), ip(1.36,1.49,5.77), "rgba(120,180,255,.16)");
+        } }
+      /* plant in the corner */
+      { const pot = ip(2.55,0.22,4.35);
+        if(pot){
+          ctx.fillStyle="#8a5a3a"; ctx.beginPath();
+          ctx.moveTo(pot.x-0.18*pot.s, pot.y-0.20*pot.s); ctx.lineTo(pot.x+0.18*pot.s, pot.y-0.20*pot.s);
+          ctx.lineTo(pot.x+0.13*pot.s, pot.y+0.22*pot.s); ctx.lineTo(pot.x-0.13*pot.s, pot.y+0.22*pot.s);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle="#3f7a4a";
+          for(let i=0;i<5;i++){
+            const ang = -1.9 + i*0.42;
+            ctx.beginPath();
+            ctx.ellipse(pot.x + Math.cos(ang)*0.18*pot.s, pot.y - 0.42*pot.s + Math.sin(ang)*0.10*pot.s,
+              0.10*pot.s, 0.22*pot.s, ang+1.57, 0, 6.2832);
+            ctx.fill();
+          }
+        } }
+      /* someone at home */
+      figure(-0.55, 4.65, 1.62, "#8a4a5a", false);
+      setCapHouse(t);
     }
     /* soft edge darkening */
     const vg = ctx.createRadialGradient(W/2,H*0.5,Math.min(W,H)*0.25,W/2,H/2,Math.max(W,H)*0.72);
@@ -501,6 +757,79 @@
     schPhase = ph;
     const el = document.getElementById("cap");
     if(el) el.textContent = SCH_CAP[ph];
+  }
+  let cafePhase = -1, bakePhase = -1;
+  const CAFE_CAP = [
+    "القهوة ب 10 جنيه، الشاي ب 5 — تحسبها في دماغك",
+    "الطلبية: 2 قهوة و 1 كيك = كام؟",
+    "البخار طالع من الكوب: الماء سخن وبيتحوّل بخار",
+    "المنيو مكتوب عربي وانجليزي: Coffee · Tea · Cake"
+  ];
+  const BAKE_CAP = [
+    "الفرن سخن: العجين بيتخمّر والحرارة بتعمل الشكل",
+    "الرغيف بيزيد حجمه في الفرن — مش بيتقل وزنه",
+    "كل رغيف على الرف اتوزن قبل ما يتحط",
+    "دقيق + ميه + خميرة + نار = عيش"
+  ];
+  function setCapCafe(t){
+    hideNote();
+    const ph = Math.floor(t/3300) % 4;
+    if(ph === cafePhase) return;
+    cafePhase = ph;
+    const el = document.getElementById("cap");
+    if(el) el.textContent = CAFE_CAP[ph];
+  }
+  function setCapBakery(t){
+    hideNote();
+    const ph = Math.floor(t/3300) % 4;
+    if(ph === bakePhase) return;
+    bakePhase = ph;
+    const el = document.getElementById("cap");
+    if(el) el.textContent = BAKE_CAP[ph];
+  }
+  let shopPhase = -1, pharmPhase = -1;
+  const SHOP_CAP = [
+    "البقالة: كل حاجة ليها سعر، والمجموع بيتحسب في الآخر",
+    "3 علب ب 4 جنيه = 12 — جرّب تحسبها",
+    "الميزان بيقيس الكتلة بالكيلو",
+    "الرفوف مرتبة بالنوع، عشان تلاقي بسرعة"
+  ];
+  const PHARM_CAP = [
+    "الصيدلية: الدوا ليه اسم وجرعة وميعاد",
+    "الجرعة بتتكتب على العلبة — متاخدش أكتر منها",
+    "الصيدلي بيقرأ الروشتة ويجهّز الدوا",
+    "العلامة الخضرا معناها صيدلية"
+  ];
+  function setCapShop(t){
+    hideNote();
+    const ph = Math.floor(t/3300) % 4;
+    if(ph === shopPhase) return;
+    shopPhase = ph;
+    const el = document.getElementById("cap");
+    if(el) el.textContent = SHOP_CAP[ph];
+  }
+  function setCapPharm(t){
+    hideNote();
+    const ph = Math.floor(t/3300) % 4;
+    if(ph === pharmPhase) return;
+    pharmPhase = ph;
+    const el = document.getElementById("cap");
+    if(el) el.textContent = PHARM_CAP[ph];
+  }
+  let housePhase = -1;
+  const HOUSE_CAP = [
+    "البيت: الصالون والكنبة والتليفزيون والركنة بتاعة الزرع",
+    "كل حاجة في البيت ليها مكان — ده اللي بيريح البال",
+    "النور جاي من لمبة السقف، والحيطة بتعكس جزء منه",
+    "البيت هو اللي بترجع له بعد المذاكرة"
+  ];
+  function setCapHouse(t){
+    hideNote();
+    const ph = Math.floor(t/3400) % 4;
+    if(ph === housePhase) return;
+    housePhase = ph;
+    const el = document.getElementById("cap");
+    if(el) el.textContent = HOUSE_CAP[ph];
   }
   function loop(now){ if(!kind){ raf=0; return; } draw(now); raf = requestAnimationFrame(loop); }
   window.Room = {
