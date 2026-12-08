@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070d1c">
+<title>الشارع</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#05080f;color:#eaf1ff;
+    font-family:"Segoe UI",system-ui,-apple-system,"Noto Kufi Arabic",Tahoma,sans-serif}
+  #c{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none}
+  #hud{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 0;
+    display:flex;align-items:center;gap:8px;pointer-events:none;z-index:5}
+  #hud>*{pointer-events:auto}
+  .chip{background:rgba(12,20,36,.72);border:1px solid rgba(147,197,253,.2);border-radius:999px;
+    padding:7px 11px;font-size:11.5px;font-weight:800;backdrop-filter:blur(8px)}
+  .chip.gold{color:#fde68a;border-color:rgba(251,191,36,.34)}
+  #snd{background:rgba(12,20,36,.72);border:1px solid rgba(147,197,253,.2);border-radius:999px;
+    width:38px;height:38px;display:flex;align-items:center;justify-content:center;color:#eaf1ff;font-size:15px}
+  #tip{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);text-align:center;
+    font-size:12px;font-weight:700;color:#9db0d0;z-index:5;pointer-events:none;transition:opacity .5s}
+  #enterBtn{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 62px);transform:translateX(-50%);
+    z-index:7;border:1px solid rgba(251,191,36,.5);background:rgba(24,18,6,.86);color:#fde68a;border-radius:999px;
+    padding:11px 20px;font-size:13px;font-weight:800;font-family:inherit;backdrop-filter:blur(8px);transition:opacity .2s,transform .2s}
+  #enterBtn.hidden{opacity:0;pointer-events:none;transform:translateX(-50%) translateY(8px)}
+  #fade{position:fixed;inset:0;background:#04070e;opacity:0;pointer-events:none;transition:opacity .34s ease;z-index:8}
+  #fade.on{opacity:1}
+  #inside{position:fixed;inset:0;z-index:9;background:#080d16;opacity:0;transition:opacity .4s ease}
+  #inside.on{opacity:1}
+  #inside.hidden{display:none}
+  .room{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  .room button{pointer-events:auto}
+  #ic{position:absolute;inset:0;display:block;width:100%;height:100%}
+  
+  
+  
+  
+  .room .plaque{position:absolute;left:50%;top:9%;transform:translateX(-50%);text-align:center;width:90%}
+  .room .plaque b{display:block;font-size:18px;font-weight:800}
+  .room .plaque span{display:block;margin-top:5px;font-size:11.5px;color:#9db0d0;font-weight:700}
+  .room .exit{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);
+    border:1px solid rgba(147,197,253,.3);background:rgba(12,20,36,.9);color:#eaf1ff;border-radius:14px;
+    padding:12px 26px;font-size:13px;font-weight:800;font-family:inherit}
+  
+  
+  
+  
+  
+  
+  .room .cap{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 78px);transform:translateX(-50%);
+    max-width:86%;text-align:center;font-size:13px;line-height:1.8;color:#dbe7f7;font-weight:700;
+    background:rgba(6,11,20,.72);border:1px solid rgba(147,197,253,.18);border-radius:12px;padding:8px 12px;pointer-events:none}
+  .room .note{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);max-width:80%;text-align:center;font-size:12.5px;line-height:1.85;color:#c9d7ee}
+  .room .note b{color:#fde68a}
+
+  .room .openmap{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);transform:translateX(-50%);
+    border:1px solid rgba(253,230,138,.45);background:rgba(38,30,12,.92);color:#fde68a;border-radius:14px;
+    padding:10px 20px;font-size:12.5px;font-weight:800;font-family:inherit}
+  .mapv{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;
+    background:linear-gradient(#0b1522,#060b13);
+    padding:calc(env(safe-area-inset-top,0px) + 10px) 10px calc(env(safe-area-inset-bottom,0px) + 10px)}
+  .mapv.on{display:flex}
+  .mapv .mh{text-align:center;color:#eaf1ff;margin-bottom:6px}
+  .mapv .mh b{display:block;font-size:17px;font-weight:800}
+  .mapv .mh span{display:block;font-size:11px;color:#93a7c4;font-weight:700;margin-top:2px}
+  .mapv .mc{width:100%;aspect-ratio:1.12/1;flex:0 0 auto;display:block;border-radius:14px;background:#0a1622;border:1px solid rgba(147,197,253,.18)}
+  .mapv .mi{margin-top:8px;min-height:66px;border-radius:12px;padding:8px 12px;background:rgba(10,18,30,.9);
+    border:1px solid rgba(147,197,253,.18);color:#c9d7ee;font-size:12.5px;text-align:center;line-height:1.7;font-weight:700}
+  .mapv .mi b{display:block;font-size:17px;color:#fde68a}
+  .mapv .mi span{display:block;font-size:11px;color:#93a7c4}
+  .mapv .mi i{display:inline-block;margin:4px 6px 0;font-style:normal;font-size:11.5px;color:#c9d7ee}
+  .mapv .mcr{text-align:center;font-size:9.5px;color:#5d7290;margin-top:5px}
+  .mapv .mx{margin-top:8px;margin-bottom:auto;border:1px solid rgba(147,197,253,.3);background:rgba(12,20,36,.9);color:#eaf1ff;
+    border-radius:14px;padding:12px;font-size:13px;font-weight:800;font-family:inherit}
+  #backDash{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:#c9d7ee;
+    border:1px solid rgba(147,197,253,.25);background:rgba(12,20,36,.82);border-radius:999px;
+    padding:8px 13px;font-size:12px;font-weight:800;font-family:inherit}
+  #backDash::before{content:"‹";font-size:15px;line-height:1;margin-top:-2px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <a id="backDash" href="index.html">الداشبورد</a>
+  <div class="chip gold" id="lvl">مستوى 1</div>
+  <div style="flex:1"></div>
+  <button id="snd" aria-label="الصوت">🔈</button>
+</div>
+<div id="tip">دوس في أي حتة في الشارع وهو هيمشي</div>
+<button id="enterBtn" class="hidden"><span id="enterName"></span></button>
+<div id="fade"></div>
+<div id="inside" class="hidden"><canvas id="ic"></canvas><div class="room" id="room"><div class="cap" id="cap"></div></div></div>
+<script src="lock.js"></script>
+<script>
+(function(){
+  var files = ["egypt.js","map.js","inside.js","street.js"];
+  function next(){
+    if(!files.length) return;
+    var s = document.createElement("script");
+    s.src = files.shift();
+    s.onload = next; s.onerror = next;
+    document.body.appendChild(s);
+  }
+  function wait(){
+    if(!document.getElementById("lockWrap")) next();
+    else setTimeout(wait, 200);
+  }
+  wait();
+})();
+</script>
+</body>
+</html>
