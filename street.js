@@ -361,15 +361,17 @@ function drawBuilding(b){
     const gz0 = b.doorZ + 1.7, gz1 = Math.min(b.z1 - 0.4, gz0 + 1.9);
     if(gz1 > gz0 + 0.5){
       const q1 = proj(xi, gz0, 0.55), q2 = proj(xi, gz1, 0.55), q3 = proj(xi, gz1, 1.95), q4 = proj(xi, gz0, 1.95);
-      const la = (0.3 + 0.6*SKY.lamp);
-      const grd2 = ctx.createLinearGradient(q4.x,q4.y,q1.x,q1.y);
-      grd2.addColorStop(0,"rgba(255,232,170," + la.toFixed(2) + ")"); grd2.addColorStop(1,"rgba(214,160,70," + (la*0.75).toFixed(2) + ")");
-      quad(q1,q2,q3,q4, grd2, "rgba(10,16,28,.75)");
-      for(let i=1;i<3;i++){
-        const zz = gz0 + (gz1-gz0)*i/3;
-        const a1 = proj(xi, zz, 0.55), a2 = proj(xi, zz, 1.95);
-        if(a1&&a2){ ctx.strokeStyle="rgba(20,28,42,.55)"; ctx.lineWidth=Math.max(1,0.05*(a1.s||1));
-          ctx.beginPath(); ctx.moveTo(a1.x,a1.y); ctx.lineTo(a2.x,a2.y); ctx.stroke(); }
+      if(q1&&q2&&q3&&q4){
+        const la = (0.3 + 0.6*SKY.lamp);
+        const grd2 = ctx.createLinearGradient(q4.x,q4.y,q1.x,q1.y);
+        grd2.addColorStop(0,"rgba(255,232,170," + la.toFixed(2) + ")"); grd2.addColorStop(1,"rgba(214,160,70," + (la*0.75).toFixed(2) + ")");
+        quad(q1,q2,q3,q4, grd2, "rgba(10,16,28,.75)");
+        for(let i=1;i<3;i++){
+          const zz = gz0 + (gz1-gz0)*i/3;
+          const a1 = proj(xi, zz, 0.55), a2 = proj(xi, zz, 1.95);
+          if(a1&&a2){ ctx.strokeStyle="rgba(20,28,42,.55)"; ctx.lineWidth=Math.max(1,0.05*(a1.s||1));
+            ctx.beginPath(); ctx.moveTo(a1.x,a1.y); ctx.lineTo(a2.x,a2.y); ctx.stroke(); }
+        }
       }
     }
   }
