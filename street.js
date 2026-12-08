@@ -613,7 +613,7 @@ const enterName = document.getElementById("enterName");
 const fadeEl = document.getElementById("fade");
 const insideEl = document.getElementById("inside");
 const roomEl = document.getElementById("room");
-let nearDoor = null, inside = false, insideKind = null, doorLock = 0;
+let nearDoor = null, inside = false, insideKind = null, doorLock = 0, doorHideAt = 0;
 
 function findDoor(){
   let best = null, bd = 9;
@@ -628,10 +628,20 @@ function findDoor(){
 }
 function refreshDoor(){
   const d = findDoor();
-  if(d !== nearDoor){
-    nearDoor = d;
-    if(d){ enterName.textContent = "ادخل · " + d.kind.ar; enterBtn.classList.remove("hidden"); }
-    else { enterBtn.classList.add("hidden"); }
+  if(d){
+    if(d !== nearDoor){
+      nearDoor = d;
+      enterName.textContent = "ادخل · " + d.kind.ar;
+      enterBtn.classList.remove("hidden");
+    }
+    doorHideAt = 0;
+  } else if(nearDoor){
+    /* keep the button tappable for a moment after he steps out of range */
+    if(!doorHideAt) doorHideAt = performance.now() + 550;
+    else if(performance.now() > doorHideAt){
+      nearDoor = null; doorHideAt = 0;
+      enterBtn.classList.add("hidden");
+    }
   }
   if(nearDoor && !player.walking && !inside && performance.now() > doorLock){
     const dz = Math.abs(player.z - (nearDoor.doorZ + 0.65));
@@ -643,7 +653,8 @@ function buildRoom(b){
   roomEl.innerHTML =
     '<div class="plaque"><b>' + k.ar + '</b><span>' + k.en + '</span></div>' +
     '<div class="note">' + k.note + '</div>' +
-    (k.k === 'school' ? '<button class="openmap">خريطة مصر</button>' : '') +
+    ((window.Quiz && Quiz.has(k.k)) ? '<button class="openquiz">سؤال</button>' : '') +
+    (k.k === 'school' ? '<button class="openmap" style="bottom:calc(env(safe-area-inset-bottom,0px) + 208px)">خريطة مصر</button>' : '') +
     '<div class="cap" id="cap"></div>' +
     '<button class="exit">اخرج للشارع</button>';
 }
@@ -682,6 +693,7 @@ if(roomEl) roomEl.addEventListener("click", function(e){
   const t = e.target;
   if(t && t.classList && t.classList.contains("exit")) leaveBuilding();
   if(t && t.classList && t.classList.contains("openmap") && window.Map) window.Map.open();
+  if(t && t.classList && t.classList.contains("openquiz") && window.Quiz && insideKind) window.Quiz.open(insideKind);
 });
 function chime(){
   ensureAudio();
@@ -937,6 +949,15 @@ function walkTo(cx, cy){
 }
 cvs.addEventListener("pointerdown", function(e){
   ensureAudio();
+  /* a tap that lands on the ادخل button belongs to the button, not the street */
+  if(enterBtn && !enterBtn.classList.contains("hidden")){
+    const r = enterBtn.getBoundingClientRect(), m = 16;
+    if(e.clientX >= r.left-m && e.clientX <= r.right+m && e.clientY >= r.top-m && e.clientY <= r.bottom+m){
+      hideTip();
+      if(nearDoor) enterBuilding(nearDoor);
+      return;
+    }
+  }
   walkTo(e.clientX, e.clientY);
   hideTip();
 });
