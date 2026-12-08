@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>العالم</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none}
+  html,body{margin:0;height:100%;overflow:hidden;background:#05080f;color:#eaf1ff;overscroll-behavior:none;
+    font-family:"Segoe UI",system-ui,-apple-system,"Noto Kufi Arabic",Tahoma,sans-serif}
+  #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  button{font-family:inherit;color:inherit}
+  #top{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;gap:8px;align-items:center;
+    padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 0;pointer-events:none}
+  #top>*{pointer-events:auto}
+  .pill{background:rgba(12,20,36,.78);border:1px solid rgba(147,197,253,.25);border-radius:999px;
+    min-height:44px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    font-size:13px;font-weight:800;text-decoration:none;color:#eaf1ff;backdrop-filter:blur(8px)}
+  #place{flex:1;justify-content:flex-start;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;color:#c9d6ef}
+  #mission{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 60px);z-index:5;display:none;
+    background:rgba(10,18,32,.86);border:1px solid rgba(251,191,36,.4);border-radius:16px;padding:10px 12px;
+    backdrop-filter:blur(8px);max-width:520px;margin:0 auto}
+  #mission.on{display:block}
+  #mission .mt{font-size:12px;color:#fcd34d;font-weight:800}
+  #mission .mq{font-size:16px;font-weight:800;line-height:1.5;margin:3px 0 6px}
+  #mission .mr{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:#9db0d0}
+  #mission .mb{display:flex;gap:8px;margin-top:8px}
+  .sm{min-height:40px;border:1px solid rgba(147,197,253,.3);background:rgba(30,41,59,.9);border-radius:12px;padding:0 14px;font-size:12.5px;font-weight:800}
+  #acts{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);z-index:6;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+  .act{min-width:116px;min-height:64px;border-radius:32px;border:2px solid rgba(251,191,36,.7);background:rgba(40,28,6,.92);
+    color:#fde68a;font-size:16px;font-weight:800;padding:0 22px;backdrop-filter:blur(6px);touch-action:manipulation}
+  .act.alt{border-color:rgba(147,197,253,.6);background:rgba(12,24,44,.92);color:#dbeafe;min-height:54px;font-size:14px}
+  .act.hidden{display:none}
+  .act:active{transform:scale(.96)}
+  #dlg{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:9;display:none;
+    max-width:560px;margin:0 auto;background:rgba(10,16,30,.96);border:1px solid rgba(147,197,253,.35);border-radius:18px;padding:14px}
+  #dlg.on{display:block}
+  #dlg .dn{font-size:12px;color:#fcd34d;font-weight:800;margin-bottom:4px}
+  #dlg .dt{font-size:16px;line-height:1.75;font-weight:600}
+  #dlg .dc{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  #dlg .dc button,#dlg .dnext{min-height:50px;border-radius:14px;border:1px solid rgba(251,191,36,.5);background:rgba(40,28,6,.9);
+    color:#fde68a;font-size:15px;font-weight:800;padding:0 14px;width:100%}
+  #card{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;background:rgba(3,6,12,.6);padding:14px}
+  #card.on{display:flex}
+  #card .cb{width:100%;max-width:520px;max-height:88vh;overflow:auto;background:#0f1a2e;border-radius:20px;padding:16px;border:2px solid #475569}
+  #card.good .cb{border-color:#22c55e}
+  #card.bad .cb{border-color:#f59e0b}
+  #card h3{margin:0 0 8px;font-size:18px;line-height:1.5}
+  #card p{margin:6px 0;font-size:15px;line-height:1.8}
+  #card .terms{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  #card .terms span{background:#1e293b;border-radius:10px;padding:5px 9px;font-size:12.5px;line-height:1.5}
+  #card .terms b{color:#7dd3fc;direction:ltr;unicode-bidi:isolate}
+  #card .ref{margin-top:8px;font-size:12px;color:#9db0d0;border-top:1px solid #243049;padding-top:8px}
+  #card .row{display:flex;gap:8px;margin-top:12px}
+  #card .row button{flex:1;min-height:52px;border-radius:14px;border:1px solid rgba(251,191,36,.5);background:rgba(40,28,6,.9);color:#fde68a;font-size:15px;font-weight:800}
+  #card .row button.g{border-color:rgba(147,197,253,.4);background:#16243b;color:#dbeafe}
+  #cust{position:fixed;inset:0;z-index:11;display:none;background:rgba(3,6,12,.82);align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 12px;overflow:auto}
+  #cust.on{display:flex}
+  #cust .cb{width:100%;max-width:480px;background:#0f1a2e;border:1px solid #334155;border-radius:20px;padding:14px}
+  #cust h3{margin:0 0 6px;text-align:center}
+  #cust canvas{display:block;margin:0 auto 6px;background:#16243b;border-radius:16px}
+  #cust .opt{margin:8px 0}
+  #cust .opt label{display:block;font-size:12.5px;font-weight:800;color:#9db0d0;margin-bottom:5px}
+  #cust .sw{display:flex;flex-wrap:wrap;gap:8px}
+  #cust .sw button{width:44px;height:44px;border-radius:14px;border:3px solid transparent;padding:0;font-size:13px;font-weight:800}
+  #cust .sw button.sel{border-color:#fde68a}
+  #cust .done{width:100%;min-height:54px;margin-top:12px;border-radius:16px;border:1px solid rgba(251,191,36,.6);background:rgba(40,28,6,.95);color:#fde68a;font-size:16px;font-weight:800}
+  #toast{position:fixed;left:50%;top:38%;transform:translateX(-50%);z-index:8;background:rgba(10,16,30,.92);border:1px solid rgba(147,197,253,.4);
+    padding:10px 16px;border-radius:14px;font-weight:800;font-size:14px;display:none;max-width:86%;text-align:center}
+  #fade{position:fixed;inset:0;background:#04070e;opacity:0;pointer-events:none;transition:opacity .25s;z-index:12}
+  #fade.on{opacity:1}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="top">
+  <a class="pill" href="index.html" id="back">الداشبورد</a>
+  <div class="pill" id="place">الشارع</div>
+  <button class="pill" id="bcust">👕 شكلي</button>
+</div>
+<div id="mission"></div>
+<div id="toast"></div>
+<div id="acts">
+  <button class="act alt hidden" id="act2"></button>
+  <button class="act hidden" id="act1"></button>
+</div>
+<div id="dlg"></div>
+<div id="card"><div class="cb"></div></div>
+<div id="cust"><div class="cb"></div></div>
+<div id="fade"></div>
+<script src="lock.js"></script>
+<script>
+(function(){
+  var files = ["egypt.js","w2-data.js","w2.js"];
+  function next(){
+    if(!files.length) return;
+    var s = document.createElement("script");
+    s.src = files.shift() + "?v=1";
+    s.onload = next; s.onerror = next;
+    document.body.appendChild(s);
+  }
+  function wait(){
+    if(!document.getElementById("lockWrap")) next();
+    else setTimeout(wait, 200);
+  }
+  wait();
+})();
+</script>
+</body>
+</html>
