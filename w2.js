@@ -11,6 +11,7 @@ function load(k, def){ try{ var v = JSON.parse(localStorage.getItem(k)); return 
 function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 var look = load("w2-look", {skin:1, hair:0, hairCol:0, shirt:3, pants:1});
 var prog = load("w2-prog", {airports:{}, routes:{}});
+prog.ports = prog.ports || {}; prog.trade = prog.trade || {};
 
 var SKIN = ["#f5d3b3","#e0ac84","#c68b5e","#9a6a43","#6b4528"];
 var HAIRC = ["#1c1410","#4a2c17","#8a5a2b","#c9a15a","#a8321f","#6b7280"];
@@ -34,15 +35,27 @@ cv.addEventListener("pointerdown", function(e){
   if(joy.on) return;
   joy.on = true; joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; joy.x = 0; joy.y = 0;
   try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+  tapT = {t: performance.now(), x: e.clientX, y: e.clientY, moved: false};
+  tapTarget = null;
   ensureAudio();
 });
 cv.addEventListener("pointermove", function(e){
   if(!joy.on || e.pointerId !== joy.id) return;
+  if(tapT && Math.hypot(e.clientX - tapT.x, e.clientY - tapT.y) > 12) tapT.moved = true;
   var dx = e.clientX - joy.ox, dy = e.clientY - joy.oy, R = 56, d = Math.hypot(dx, dy);
   if(d > R){ joy.ox += dx / d * (d - R); joy.oy += dy / d * (d - R); dx = dx / d * R; dy = dy / d * R; d = R; }
   joy.x = dx / R; joy.y = dy / R;
 });
-function endJoy(e){ if(joy.on && e.pointerId === joy.id){ joy.on = false; joy.x = joy.y = 0; } }
+var tapT = null, tapTarget = null, view = {x: 0, y: 0, z: 1};
+function endJoy(e){
+  if(joy.on && e.pointerId === joy.id){
+    joy.on = false; joy.x = joy.y = 0;
+    if(tapT && !tapT.moved && performance.now() - tapT.t < 350 && e.type === "pointerup"){
+      tapTarget = {x: view.x + (e.clientX - vw / 2) / view.z, y: view.y + (e.clientY - vh / 2) / view.z, t: 0};
+    }
+    tapT = null;
+  }
+}
 cv.addEventListener("pointerup", endJoy); cv.addEventListener("pointercancel", endJoy);
 
 /* ---------- tiny sound ---------- */
@@ -296,20 +309,21 @@ function drawMap(t){
     cx.fillStyle = "#fde047"; cx.beginPath(); cx.arc(pn.x, pn.y, 9, 0, 7); cx.fill();
     cx.strokeStyle = "#78350f"; cx.lineWidth = 3; cx.stroke();
     cx.font = "800 15px system-ui,sans-serif"; cx.lineWidth = 4; cx.strokeStyle = "rgba(6,12,20,.9)";
-    cx.strokeText("✈ " + pn.t, pn.x, pn.y - 20); cx.fillStyle = "#fde047"; cx.fillText("✈ " + pn.t, pn.x, pn.y - 20);
+    var pt = (pn.type === "ports" ? "⚓ " : "✈ ") + pn.t; cx.strokeText(pt, pn.x, pn.y - 20); cx.fillStyle = pn.type === "ports" ? "#7dd3fc" : "#fde047"; cx.fillText(pt, pn.x, pn.y - 20);
   });
   /* flight gates around the map */
-  var showGates = mission && mission.type === "routes";
-  D.routes.forEach(function(g){
-    var on = showGates && mission.cur === g;
+  var showGates = mission && mission.type === "routes", showPads = mission && mission.type === "trade";
+  D.routes.concat(D.pads).forEach(function(g){
+    var isPad = !!g.sub, show = isPad ? showPads : showGates;
+    var on = show && (isPad ? mission.cur.kind === g.id : mission.cur === g);
     var pulse = on ? 6 * Math.sin(t * 6) : 0;
-    cx.fillStyle = showGates ? "rgba(56,189,248,.28)" : "rgba(56,189,248,.14)";
+    cx.fillStyle = show ? (isPad ? "rgba(251,191,36,.30)" : "rgba(56,189,248,.28)") : "rgba(56,189,248,.14)";
     cx.beginPath(); cx.arc(g.gate[0], g.gate[1], 78 + pulse, 0, 7); cx.fill();
     cx.strokeStyle = "rgba(125,211,252,.9)"; cx.lineWidth = 4; cx.setLineDash([12, 10]); cx.stroke(); cx.setLineDash([]);
     cx.font = "800 20px system-ui,sans-serif"; cx.fillStyle = "#e0f2fe"; cx.strokeStyle = "rgba(6,12,20,.9)"; cx.lineWidth = 4;
     var lab = g.ar.length > 14 ? "عواصم عربية وإسلامية" : g.ar;
     cx.strokeText(lab, g.gate[0], g.gate[1] - 108); cx.fillText(lab, g.gate[0], g.gate[1] - 108);
-    cx.font = "700 14px system-ui,sans-serif"; cx.fillStyle = "#7dd3fc"; cx.fillText("✈ " + g.en, g.gate[0], g.gate[1] - 86);
+    cx.font = "700 14px system-ui,sans-serif"; cx.fillStyle = "#7dd3fc"; cx.fillText((isPad ? "📦 " : "✈ ") + g.en + (isPad ? " · " + g.sub : ""), g.gate[0], g.gate[1] - 86);
   });
   /* compass */
   cx.font = "800 18px system-ui,sans-serif"; cx.fillStyle = "rgba(255,255,255,.55)"; cx.fillText("شمال ↑", 1000, 24);
@@ -338,6 +352,12 @@ function updatePlayer(dt){
   if(keys.arrowup || keys.w) dy -= 1; if(keys.arrowdown || keys.s) dy += 1;
   if(joy.on && Math.hypot(joy.x, joy.y) > .12){ dx += joy.x; dy += joy.y; }
   var m = Math.hypot(dx, dy);
+  if(m > .08) tapTarget = null;
+  if(tapTarget && m <= .08){
+    var tx2 = tapTarget.x - P.x, ty2 = tapTarget.y - P.y, td = Math.hypot(tx2, ty2);
+    if(td < 8 || tapTarget.t > 6){ tapTarget = null; }
+    else { dx = tx2 / td; dy = ty2 / td; m = 1; tapTarget.t += dt; var bx = P.x, by = P.y; tapTarget.bx = bx; tapTarget.by = by; }
+  }
   P.moving = false;
   if(m > .08){
     if(m > 1){ dx /= m; dy /= m; m = 1; }
@@ -345,6 +365,7 @@ function updatePlayer(dt){
     var nx = P.x + dx / m * sp * dt, ny = P.y + dy / m * sp * dt;
     if(!blocked(nx, P.y)) P.x = nx;
     if(!blocked(P.x, ny)) P.y = ny;
+    if(tapTarget && Math.hypot(P.x - tapTarget.bx, P.y - tapTarget.by) < 0.2) tapTarget = null;
     P.moving = true; P.step += dt * 11;
     P.face = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : (dy < 0 ? "up" : "down");
   }
@@ -371,10 +392,10 @@ function nearestItem(){
 }
 function refreshActs(){
   var r = nearestItem(), a = null, b = null;
-  if(mission && mission.type === "airports" && scene.id === "map" && !uiOpen()){
-    a = {label: "اهبط هنا ✈", fn: landHere};
-  } else if(mission && mission.type === "routes" && scene.id === "map" && !uiOpen()){
-    var g = gateAt(); if(g) a = {label: "وصّل الرحلة ✈", fn: function(){ arriveGate(g); }};
+  if(mission && scene.id === "map" && !uiOpen()){
+    var mt = MT[mission.type];
+    if(mt.kind === "land") a = {label: mt.btn, fn: landHere};
+    else { var g = gateAt(); if(g) a = {label: mt.btn, fn: function(){ arriveGate(g); }}; }
   }
   if(r.npc && (!r.item || r.nd < r.bd)){
     var cand = {label: "اتكلم مع " + r.npc.name, fn: function(){ talkTo(r.npc); }};
@@ -434,7 +455,7 @@ var lastStreet = null;
 function go(id, spawn, after){
   var f = $("fade"); f.classList.add("on");
   setTimeout(function(){
-    scene = scenes[id]; P.x = spawn.x; P.y = spawn.y; cam.x = P.x; cam.y = P.y; snapCam = true;
+    tapTarget = null; scene = scenes[id]; P.x = spawn.x; P.y = spawn.y; cam.x = P.x; cam.y = P.y; snapCam = true;
     $("place").textContent = scene.name;
     if(after) after();
     setTimeout(function(){ f.classList.remove("on"); }, 60);
@@ -458,52 +479,54 @@ function lessonTitle(){
   }catch(e){ return L10.en; }
 }
 function shuffle(a){ a = a.slice(); for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+/* mission kinds: "land" = walk to a governorate and press the button; "gate" = walk onto a pad and press the button */
+var MT = {
+  airports: {kind: "land", title: "المطارات", list: function(){ return D.airports; }, key: "airports", btn: "اهبط هنا ✈", pin: "✈ ",
+    prompt: function(c){ return "اهبط على مطار " + c.ar; }},
+  ports: {kind: "land", title: "الموانئ", list: function(){ return D.ports; }, key: "ports", btn: "ارسي هنا ⚓", pin: "⚓ ",
+    prompt: function(c){ return c.q; }},
+  routes: {kind: "gate", title: "خطوط الرحلات", list: function(){ return D.routes; }, key: "routes", btn: "وصّل الرحلة ✈",
+    prompt: function(c){ return "طيارة مصر للطيران رايحة: " + c.ar + " (" + c.en + ")"; }},
+  trade: {kind: "gate", title: "الصادرات والواردات", list: function(){ return D.trade; }, key: "trade", btn: "سلّم الشحنة 📦",
+    prompt: function(c){ return "الشحنة دي: " + c.ar + " (" + c.en + "). صادرات ولا واردات؟ وصّلها للمنصة الصح"; }}
+};
+function gatesFor(type){ return type === "routes" ? D.routes : type === "trade" ? D.pads : []; }
 
+function doneCount(type){ return MT[type].list().filter(function(a){ return prog[MT[type].key][a.id]; }).length; }
 function teacherTalk(){
-  var doneA = D.airports.filter(function(a){ return prog.airports[a.id]; }).length;
-  var doneR = D.routes.filter(function(a){ return prog.routes[a.id]; }).length;
+  function lab(ic, name, type){ var n = MT[type].list().length; return ic + " " + name + " (" + AR(doneCount(type)) + "/" + AR(n) + ")"; }
   say("أبلة منى", [
-    "أهلًا. الخريطة اللي تحت رجلك هي مصر. درس النقل الجوي (الدرس ١٠، دليل الطالب ص٤١–٤٣) هنشتغله بالمشي والطيران عليها.",
+    "أهلًا. الخريطة اللي تحت رجلك هي مصر. درس النقل الجوي والموانئ والتجارة الخارجية (الدرس ١٠، دليل الطالب ص٤١–٤٣) هنشتغله بالمشي على الخريطة.",
     "اختار مهمة:"
   ], [
-    {t: "✈ المطارات العشرة (" + AR(doneA) + "/١٠)", fn: function(){ startMission("airports"); }},
-    {t: "🌍 خطوط الرحلات (" + AR(doneR) + "/٥)", fn: function(){ startMission("routes"); }}
+    {t: lab("✈", "المطارات العشرة", "airports"), fn: function(){ startMission("airports"); }},
+    {t: lab("🌍", "خطوط الرحلات", "routes"), fn: function(){ startMission("routes"); }},
+    {t: lab("⚓", "الموانئ", "ports"), fn: function(){ startMission("ports"); }},
+    {t: lab("📦", "الصادرات والواردات", "trade"), fn: function(){ startMission("trade"); }}
   ]);
 }
 function startMission(type){
-  if(type === "airports"){
-    var todo = D.airports.filter(function(a){ return !prog.airports[a.id]; });
-    if(!todo.length){ prog.airports = {}; save("w2-prog", prog); scene.pins = []; todo = D.airports.slice(); }
-    mission = {type: type, queue: shuffle(todo), total: D.airports.length, hintUntil: 0};
-  } else {
-    var tr = D.routes.filter(function(a){ return !prog.routes[a.id]; });
-    if(!tr.length){ prog.routes = {}; save("w2-prog", prog); tr = D.routes.slice(); }
-    mission = {type: type, queue: shuffle(tr), total: D.routes.length};
-  }
+  var m = MT[type], key = m.key;
+  var todo = m.list().filter(function(a){ return !prog[key][a.id]; });
+  if(!todo.length){ prog[key] = {}; save("w2-prog", prog); if(m.kind === "land") scene.pins = scene.pins.filter(function(p){ return p.type !== type; }); todo = m.list().slice(); }
+  tapTarget = null;
+  mission = {type: type, queue: shuffle(todo), total: m.list().length, hintUntil: 0};
   mission.cur = mission.queue[0];
   renderMission();
-  toast(type === "airports" ? "تمشي على الخريطة بالجويستيك أو الأسهم" : "اطلع بره حدود مصر ناحية الاتجاه المطلوب");
+  toast(m.kind === "land" ? "تمشي على الخريطة بالجويستيك أو بلمسة على الشاشة" : (type === "routes" ? "اطلع بره حدود مصر ناحية الاتجاه المطلوب" : "امشي للمنصة على يسار الخريطة"));
 }
 function renderMission(){
-  var m = $("mission");
-  if(!mission){ m.classList.remove("on"); m.innerHTML = ""; return; }
-  var done = mission.total - mission.queue.length;
-  var q, t;
-  if(mission.type === "airports"){
-    t = "المهمة: المطارات (الدرس ١٠)";
-    q = "اهبط على مطار " + mission.cur.ar;
-  } else {
-    t = "المهمة: خطوط الرحلات (الدرس ١٠)";
-    q = "طيارة مصر للطيران رايحة: " + mission.cur.ar + "  (" + mission.cur.en + ")";
-  }
-  m.innerHTML = '<div class="mt">' + t + '</div><div class="mq">' + q + '</div>' +
+  var el = $("mission");
+  if(!mission){ el.classList.remove("on"); el.innerHTML = ""; return; }
+  var m = MT[mission.type], done = mission.total - mission.queue.length;
+  el.innerHTML = '<div class="mt">المهمة: ' + m.title + ' (الدرس ١٠)</div><div class="mq">' + m.prompt(mission.cur) + '</div>' +
     '<div class="mr"><span>' + AR(done) + ' من ' + AR(mission.total) + ' · ' + L10.ref + '</span></div>' +
-    '<div class="mb">' + (mission.type === "airports" ? '<button class="sm" id="mhint">تلميح</button>' : '') +
+    '<div class="mb">' + (m.kind === "land" ? '<button class="sm" id="mhint">تلميح</button>' : '') +
     '<button class="sm" id="mstop">وقّف المهمة</button></div>';
-  m.classList.add("on");
+  el.classList.add("on");
   var h = $("mhint"); if(h) h.onclick = function(){
     var rg = regByName(mission.cur.reg); mission.hintUntil = nowT + 5;
-    toast("المطار في محافظة " + rg.ar + " (بتلمع على الخريطة)");
+    toast("هو في محافظة " + rg.ar + " (بتلمع على الخريطة)");
   };
   $("mstop").onclick = function(){ mission = null; renderMission(); };
 }
@@ -522,61 +545,82 @@ function card(kind, title, body, buttons){
 }
 var REFLINE = function(){ return '<div class="ref">📖 ' + L10.ar + ' · ' + lessonTitle() + '<br>' + L10.ref + '</div>'; };
 
+/* what to offer after a mission is finished */
+var NEXT = {airports: "routes", routes: "ports", ports: "trade", trade: "airports"};
+var NEXTN = {airports: "خطوط الرحلات", routes: "الموانئ", ports: "الصادرات والواردات", trade: "المطارات"};
+function finishButtons(type){
+  return [{t: NEXTN[type], fn: function(){ startMission(NEXT[type]); }}, {t: "كمّل مشي", g: 1, fn: function(){ mission = null; renderMission(); }}];
+}
+var SUMMARY = {
+  airports: '<p>خلصت المطارات العشرة اللي في الدليل: القاهرة القديم والجديد، الإسكندرية، مرسى مطروح، العريش، بور سعيد، المنيا، الخارجة، الغردقة، الأقصر، أسوان.</p><p>ومصر ليها مكانة رائدة في النقل الجوي في الشرق الأوسط، وأسطولها من الأسبق في المنطقة.</p>' + terms([["Fleet", "الأسطول الجوي، طائرات الشركة"]]),
+  routes: '<p>كده عرفت الخمس اتجاهات: أوروبا، العالم الجديد، الشرق الأقصى، أفريقيا، وعواصم الدول العربية والإسلامية (برحلات مكثفة).</p>',
+  ports: '<p>الإسكندرية الميناء الرئيسي (٤٨ رصيفًا)، والسويس وبور سعيد موانئ أخرى، ودمياط الجديد اتعمل لتخفيف الضغط عن الإسكندرية، ونويبع للعابرين من الأردن والعراق والكويت والسعودية عبر العقبة.</p>',
+  trade: '<p>التجارة الخارجية = صادرات + واردات. والفرق بينهم هو <b>الميزان التجاري</b>:</p><p style="direction:ltr;text-align:center;font-weight:800">Trade balance = Exports − Imports</p><p>لو الصادرات أكبر من الواردات يبقى الميزان في صالح الدولة، والعكس صحيح.</p>' + terms([["Trade balance", "الميزان التجاري، الفرق بين قيمة الصادرات وقيمة الواردات"], ["Exports", "الصادرات، ما تبيعه الدولة للخارج"], ["Imports", "الواردات، ما تشتريه الدولة من الخارج"]])
+};
+function succeed(type, title, body){
+  var last = mission.queue.length === 0;
+  if(last){ card("good", "✔ " + title + " (خلصت كلها)", body + SUMMARY[type] + REFLINE(), finishButtons(type)); }
+  else { card("good", "✔ " + title, body + REFLINE(), [{t: "اللي بعده", fn: function(){ mission.cur = mission.queue[0]; renderMission(); }}]); }
+}
+
 function landHere(){
-  if(!mission || mission.type !== "airports") return;
-  var tg = mission.cur, rg = regByName(tg.reg);
+  if(!mission || MT[mission.type].kind !== "land") return;
+  var type = mission.type, tg = mission.cur; if(!tg) return; var rg = regByName(tg.reg);
   var ok = inPoly(P.x, P.y, rg.p) || distPoly(P.x, P.y, rg.p) < 16;
   var at = regionAt(P.x, P.y);
   if(ok){
     sGood();
-    prog.airports[tg.id] = true; save("w2-prog", prog);
-    scene.pins.push({x: rg.cx, y: rg.cy, t: tg.ar.split(" ")[0]});
+    prog[MT[type].key][tg.id] = true; save("w2-prog", prog);
+    scene.pins.push({x: rg.cx, y: rg.cy + (type === "ports" ? 14 : 0), t: tg.ar.split(" ")[0], type: type});
     mission.queue.shift();
-    var last = mission.queue.length === 0;
-    var extra = tg.id === "cairo" ? "الدليل بيقول مطار القاهرة القديم والجديد." : "";
-    var body = '<p>مطار ' + tg.ar + ' في محافظة <b>' + rg.ar + '</b> (' + rg.g + '). ' + extra + '</p>' +
-      '<p>الدليل بيعدّه من أكبر المطارات المصرية، وكلها صالحة لاستقبال الملاحة الجوية.</p>' +
-      terms([["Airport", "مطار"]]) + REFLINE();
-    if(last){
-      var cmp = '<p>خلصت المطارات العشرة اللي في الدليل: القاهرة القديم والجديد، الإسكندرية، مرسى مطروح، العريش، بور سعيد، المنيا، الخارجة، الغردقة، الأقصر، أسوان.</p>' +
-        '<p>ومصر ليها مكانة رائدة في النقل الجوي في الشرق الأوسط، وأسطولها من الأسبق في المنطقة.</p>' + terms([["Fleet", "الأسطول الجوي، طائرات الشركة"]]) + REFLINE();
-      card("good", "✔ المطارات كلها", body + cmp, [{t: "خطوط الرحلات", fn: function(){ startMission("routes"); }}, {t: "كمّل مشي", g: 1, fn: function(){ mission = null; renderMission(); }}]);
+    var body;
+    if(type === "airports"){
+      body = '<p>مطار ' + tg.ar + ' في محافظة <b>' + rg.ar + '</b> (' + rg.g + '). ' + (tg.id === "cairo" ? "الدليل بيقول مطار القاهرة القديم والجديد." : "") + '</p>' +
+        '<p>الدليل بيعدّه من أكبر المطارات المصرية، وكلها صالحة لاستقبال الملاحة الجوية.</p>' + terms([["Airport", "مطار"]]);
     } else {
-      card("good", "✔ صح", body, [{t: "المطار اللي بعده", fn: function(){ mission.cur = mission.queue[0]; renderMission(); }}]);
+      body = '<p>ميناء ' + tg.ar + ' في محافظة <b>' + rg.ar + '</b> (' + rg.g + ').</p><p>' + tg.why + '</p>' + terms([["Port", "ميناء"]]);
     }
+    succeed(type, type === "airports" ? "صح" : "صح، الميناء ده", body);
   } else {
     sBad();
     var where = at ? "أنت دلوقتي في محافظة <b>" + at.ar + "</b>." : "أنت بره حدود مصر (بحر أو دولة مجاورة).";
     var dxm = rg.cx - P.x, dym = rg.cy - P.y, dir = [];
     if(Math.abs(dym) > 60) dir.push(dym < 0 ? "شمال" : "جنوب");
     if(Math.abs(dxm) > 60) dir.push(dxm < 0 ? "غرب" : "شرق");
+    var what = type === "airports" ? "مطار " + tg.ar : "ميناء " + tg.ar;
     card("bad", "لسه، حاول تاني",
-      '<p>' + where + '</p><p>مطار ' + tg.ar + ' في محافظة ' + rg.ar + (dir.length ? "، ناحية ال" + dir.join(" و") + " منك." : ".") + '</p>' + REFLINE(),
-      [{t: "كمّل طيران", fn: null}, {t: "تلميح", g: 1, fn: function(){ mission.hintUntil = nowT + 5; }}]);
+      '<p>' + where + '</p><p>' + what + ' في محافظة ' + rg.ar + (dir.length ? "، ناحية ال" + dir.join(" و") + " منك." : ".") + '</p>' + REFLINE(),
+      [{t: "كمّل مشي", fn: null}, {t: "تلميح", g: 1, fn: function(){ mission.hintUntil = nowT + 5; }}]);
   }
 }
 
 function gateAt(){
-  for(var i = 0; i < D.routes.length; i++){ var g = D.routes[i]; if(Math.hypot(P.x - g.gate[0], P.y - g.gate[1]) < 82) return g; }
+  if(!mission) return null;
+  var L = gatesFor(mission.type);
+  for(var i = 0; i < L.length; i++){ var g = L[i]; if(Math.hypot(P.x - g.gate[0], P.y - g.gate[1]) < 82) return g; }
   return null;
 }
 function arriveGate(g){
-  var tg = mission.cur;
-  if(g === tg){
-    sGood(); prog.routes[g.id] = true; save("w2-prog", prog); mission.queue.shift();
-    var body = '<p>' + g.why + '</p>' + terms([["Route", "خط الرحلة"]]) + REFLINE();
-    if(!mission.queue.length){
-      card("good", "✔ " + g.ar,
-        body + '<p>كده عرفت الخمس اتجاهات: أوروبا، العالم الجديد، الشرق الأقصى، أفريقيا، وعواصم الدول العربية والإسلامية (برحلات مكثفة).</p>',
-        [{t: "المطارات", fn: function(){ startMission("airports"); }}, {t: "كمّل مشي", g: 1, fn: function(){ mission = null; renderMission(); }}]);
+  var type = mission.type, tg = mission.cur;
+  if(type === "routes"){
+    if(g === tg){
+      sGood(); prog.routes[g.id] = true; save("w2-prog", prog); mission.queue.shift();
+      succeed("routes", g.ar, '<p>' + g.why + '</p>' + terms([["Route", "خط الرحلة"]]));
     } else {
-      card("good", "✔ " + g.ar, body, [{t: "الرحلة اللي بعدها", fn: function(){ mission.cur = mission.queue[0]; renderMission(); }}]);
+      sBad();
+      card("bad", "دي رحلة ثانية",
+        '<p>البوابة دي رايحة <b>' + g.ar + '</b> (' + g.en + '). المطلوب: <b>' + tg.ar + '</b>.</p><p>' + g.why + '</p>' + REFLINE(), [{t: "كمّل طيران", fn: null}]);
     }
-  } else {
-    sBad();
-    card("bad", "دي رحلة ثانية",
-      '<p>البوابة دي رايحة <b>' + g.ar + '</b> (' + g.en + '). المطلوب: <b>' + tg.ar + '</b>.</p><p>' + g.why + '</p>' + REFLINE(),
-      [{t: "كمّل طيران", fn: null}]);
+  } else if(type === "trade"){
+    if(g.id === tg.kind){
+      sGood(); prog.trade[tg.id] = true; save("w2-prog", prog); mission.queue.shift();
+      var nm = tg.kind === "exp" ? "صادرات" : "واردات";
+      succeed("trade", tg.ar + ": " + nm, '<p>' + tg.why + '</p>' + terms(tg.kind === "exp" ? [["Exports", "الصادرات، ما تبيعه الدولة للخارج"]] : [["Imports", "الواردات، ما تشتريه الدولة من الخارج"]]));
+    } else {
+      sBad();
+      card("bad", "جرّب المنصة التانية",
+        '<p>المنصة دي <b>' + g.ar + '</b> (' + g.en + ') يعني ' + g.sub + '.</p><p>' + tg.ar + ' (' + tg.en + ') ' + (tg.kind === "exp" ? "حاجة مصر بتبيعها للخارج" : "حاجة مصر بتشتريها من الخارج") + '. الدليل ص٤١–٤٣ بيقسم السلع كده.</p>' + REFLINE(), [{t: "كمّل مشي", fn: null}]);
+    }
   }
 }
 
@@ -617,7 +661,7 @@ function resize(){
 addEventListener("resize", resize); resize();
 
 function render(t){
-  zoom = vw < vh ? vw / (scene.id === "map" ? 640 : 480) : vh / (scene.id === "map" ? 640 : 560);
+  zoom = vw < vh ? vw / (scene.id === "map" ? 640 : 480) : vh / (scene.id === "map" ? 860 : 560);
   var tx = P.x, ty = P.y - 20;
   if(snapCam){ cam.x = tx; cam.y = ty; snapCam = false; }
   cam.x += (tx - cam.x) * Math.min(1, 6 * frameDt); cam.y += (ty - cam.y) * Math.min(1, 6 * frameDt);
@@ -626,6 +670,7 @@ function render(t){
   if(scene.W < halfW * 2) cxp = scene.W / 2; if(scene.H < halfH * 2) cyp = scene.H / 2;
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   cx.fillStyle = "#05080f"; cx.fillRect(0, 0, vw, vh);
+  view.x = cxp; view.y = cyp; view.z = zoom;
   cx.save();
   cx.translate(vw / 2, vh / 2); cx.scale(zoom, zoom); cx.translate(-cxp, -cyp);
   scene.draw(t);
@@ -641,6 +686,7 @@ function render(t){
       cx.lineWidth = 3; cx.strokeStyle = "rgba(6,12,20,.85)"; cx.strokeText(n.name, n.x, n.y - 60); cx.fillText(n.name, n.x, n.y - 60);
     }
   });
+  if(tapTarget){ cx.strokeStyle = "rgba(253,230,138,.9)"; cx.lineWidth = 3; cx.beginPath(); cx.arc(tapTarget.x, tapTarget.y, 10 + 3 * Math.sin(t * 8), 0, 7); cx.stroke(); }
   /* item rings for doors / exits when near */
   scene.items.forEach(function(it){
     var d = Math.hypot(P.x - it.x, P.y - it.y);
@@ -665,8 +711,8 @@ function render(t){
     var lab = u ? "تحتك: " + u.ar : "بره حدود مصر";
     cx.font = "800 13px system-ui,sans-serif"; cx.textAlign = "left";
     var w = cx.measureText(lab).width + 22;
-    cx.fillStyle = "rgba(10,18,32,.8)"; rr(cx, 12, vh - 60, w, 34, 17); cx.fill();
-    cx.fillStyle = "#fde68a"; cx.textBaseline = "middle"; cx.fillText(lab, 23, vh - 43);
+    cx.fillStyle = "rgba(10,18,32,.8)"; rr(cx, 62, vh - 60, w, 34, 17); cx.fill();
+    cx.fillStyle = "#fde68a"; cx.textBaseline = "middle"; cx.fillText(lab, 73, vh - 43);
   }
 }
 
@@ -685,8 +731,9 @@ prepRegions(); buildStreet(); buildMap();
 scene = scenes.street; P.x = scene.spawn.x; P.y = scene.spawn.y;
 $("place").textContent = scene.name;
 /* restore pins of airports already landed on */
-D.airports.forEach(function(a){ if(prog.airports[a.id]){ var r = regByName(a.reg); scenes.map.pins.push({x: r.cx, y: r.cy, t: a.ar.split(" ")[0]}); } });
-window.__w2 = {P: P, get scene(){ return scene; }, scenes: scenes, enter: enter, leave: leave, startMission: startMission, regs: regs,
+D.airports.forEach(function(a){ if(prog.airports[a.id]){ var r = regByName(a.reg); scenes.map.pins.push({x: r.cx, y: r.cy, t: a.ar.split(" ")[0], type: "airports"}); } });
+D.ports.forEach(function(a){ if(prog.ports[a.id]){ var r = regByName(a.reg); scenes.map.pins.push({x: r.cx, y: r.cy + 14, t: a.ar, type: "ports"}); } });
+window.__w2 = {inside: function(r){ for(var d=0;d<200;d+=6) for(var a=0;a<6.3;a+=.4){ var x=r.cx+Math.cos(a)*d,y=r.cy+Math.sin(a)*d; if(inPoly(x,y,r.p)) return [x,y]; } return [r.cx,r.cy]; }, P: P, get scene(){ return scene; }, scenes: scenes, enter: enter, leave: leave, startMission: startMission, regs: regs,
   get mission(){ return mission; }, landHere: landHere, arriveGate: arriveGate, gateAt: gateAt, prog: prog};
 requestAnimationFrame(frame);
 })();
