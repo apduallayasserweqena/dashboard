@@ -92,11 +92,11 @@
 <script src="lock.js"></script>
 <script>
 (function(){
-  var files = ["egypt.js","w2-data.js","w2.js"];
+  var files = ["egypt.js","w2-data.js","w2.js","w2-phys.js"];
   function next(){
     if(!files.length) return;
     var s = document.createElement("script");
-    s.src = files.shift() + "?v=2";
+    s.src = files.shift() + "?v=3";
     s.onload = next; s.onerror = next;
     document.body.appendChild(s);
   }
