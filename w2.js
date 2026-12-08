@@ -160,8 +160,9 @@ function buildStreet(){
     var dx = d.x + w / 2, dy = d.side === "n" ? y + h : y;
     b.door = {x: dx, y: dy};
     S.decor.push({t: "bld", b: b});
-    S.items.push({x: dx, y: dy + (d.side === "n" ? 38 : -38), r: 70, label: d.room ? "ادخل " + d.name : "افتح الباب",
-      fn: function(){ if(d.room){ enter(d.room); } else { say(d.name + " · " + d.en, [d.soon]); } }});
+    var it = {x: dx, y: dy + (d.side === "n" ? 38 : -38), r: 70, label: d.room ? "ادخل " + d.name : "افتح الباب"};
+    it.fn = function(){ if(b.room){ enter(b.room); } else { say(d.name + " · " + d.en, [d.soon]); } };
+    S.items.push(it); (S.bmap = S.bmap || {})[d.name] = {b: b, it: it};
   });
   /* trees and lamps */
   for(var i = 0; i < 14; i++){
@@ -728,11 +729,19 @@ function frame(ts){
 
 /* ---------- start ---------- */
 prepRegions(); buildStreet(); buildMap();
+/* later room files (w2-phys.js ...) hook in through window.W2 */
 scene = scenes.street; P.x = scene.spawn.x; P.y = scene.spawn.y;
 $("place").textContent = scene.name;
 /* restore pins of airports already landed on */
 D.airports.forEach(function(a){ if(prog.airports[a.id]){ var r = regByName(a.reg); scenes.map.pins.push({x: r.cx, y: r.cy, t: a.ar.split(" ")[0], type: "airports"}); } });
 D.ports.forEach(function(a){ if(prog.ports[a.id]){ var r = regByName(a.reg); scenes.map.pins.push({x: r.cx, y: r.cy + 14, t: a.ar, type: "ports"}); } });
+window.W2 = {scenes: scenes, say: say, toast: toast, sGood: sGood, sBad: sBad, sTap: sTap, AR: AR, P: P, uiOpen: uiOpen, enter: enter, leave: leave,
+  drawPerson: drawPerson, rr: rr, ctx: function(){ return cx; },
+  addRoom: function(id, scn, buildingName){ scenes[id] = scn; var m = scenes.street.bmap[buildingName]; if(m){ m.b.room = id; m.it.label = "ادخل " + buildingName; } },
+  lesson: function(subj, unit, id){
+    try{ var s = window.LESSONS.subjects.filter(function(x){ return x.id === subj; })[0];
+      var u = s.units.filter(function(x){ return x.id === unit; })[0]; var l = u.lessons.filter(function(x){ return x.id === id; })[0];
+      return {ar: l.ar, en: l.en, src: l.drive && l.drive.label}; }catch(e){ return null; } }};
 window.__w2 = {inside: function(r){ for(var d=0;d<200;d+=6) for(var a=0;a<6.3;a+=.4){ var x=r.cx+Math.cos(a)*d,y=r.cy+Math.sin(a)*d; if(inPoly(x,y,r.p)) return [x,y]; } return [r.cx,r.cy]; }, P: P, get scene(){ return scene; }, scenes: scenes, enter: enter, leave: leave, startMission: startMission, regs: regs,
   get mission(){ return mission; }, landHere: landHere, arriveGate: arriveGate, gateAt: gateAt, prog: prog};
 requestAnimationFrame(frame);
