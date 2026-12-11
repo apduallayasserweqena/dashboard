@@ -91,11 +91,13 @@ function room(id, name, title, sub, tint, decor, stations, npcName, npcLines){
     c.fillStyle = tint[0]; c.fillRect(0, 0, S.W, S.H);
     c.fillStyle = tint[1];
     for(var x = 0; x < S.W; x += 80) for(var y = 0; y < S.H; y += 80) if(((x + y) / 80) % 2 === 0) c.fillRect(x, y, 80, 80);
-    c.fillStyle = "#2b3442"; c.fillRect(0, 0, S.W, 110);
-    c.fillStyle = "#334155"; c.fillRect(0, 100, S.W, 12);
+    var mt0 = c.getTransform(), za0 = mt0.a || 1, camx0 = (-mt0.e + c.canvas.width / 2) / za0;
+    c.fillStyle = "#2b3442"; c.fillRect(camx0 - 1400, 0, 2800, 110);
+    c.fillStyle = "#334155"; c.fillRect(camx0 - 1400, 100, 2800, 12);
     c.textAlign = "center"; c.fillStyle = "#e2e8f0"; c.font = "800 26px system-ui,sans-serif";
-    c.fillText(title, 550, 52);
-    c.font = "700 14px system-ui,sans-serif"; c.fillStyle = "#94a3b8"; c.fillText(sub, 550, 78);
+    if(!S.head2) c.fillText(title, camx0, 52);
+    c.font = "700 14px system-ui,sans-serif"; c.fillStyle = "#94a3b8";
+    if(!S.head2) c.fillText(sub, camx0, 78);
     bench(c, 120, 120); bench(c, 680, 120);
     decor(c, t);
     c.font = "800 15px system-ui,sans-serif"; c.fillStyle = "#1e293b";
