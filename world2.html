@@ -17,7 +17,7 @@
   .pill{background:rgba(12,20,36,.78);border:1px solid rgba(147,197,253,.25);border-radius:999px;
     min-height:44px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:6px;
     font-size:13px;font-weight:800;text-decoration:none;color:#eaf1ff;backdrop-filter:blur(8px)}
-  #place{flex:1;justify-content:flex-start;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;color:#c9d6ef}
+  #place{flex:0 1 auto;justify-content:center;max-width:46vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;color:#c9d6ef}
   #mission{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 60px);z-index:5;display:none;
     background:rgba(10,18,32,.86);border:1px solid rgba(251,191,36,.4);border-radius:16px;padding:10px 12px;
     backdrop-filter:blur(8px);max-width:520px;margin:0 auto}
@@ -96,7 +96,7 @@
   function next(){
     if(!files.length) return;
     var s = document.createElement("script");
-    s.src = files.shift() + "?v=7";
+    s.src = files.shift() + "?v=8";
     s.onload = next; s.onerror = next;
     document.body.appendChild(s);
   }
