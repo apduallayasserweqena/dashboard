@@ -114,17 +114,25 @@ function drop(w, pad){
   }
 }
 /* draw the chips, pads and the carried word */
+S.head2 = true;   /* this house draws its own wall header below */
 var oldDraw = S.draw;
 S.draw = function(t){
   oldDraw(t);
   var c = W.ctx(), st = G.active;
   /* the house now holds Unit 1 and Unit 2, so the wall header says both */
-  c.fillStyle = "#2b3442"; c.fillRect(150, 24, 800, 76);
+  /* the band follows the camera across the wall, so the full title is on screen at any width */
+  var mt = c.getTransform(), za = mt.a || 1, camx = (-mt.e + c.canvas.width / 2) / za;
+  c.fillStyle = "#2b3442"; c.fillRect(camx - 1400, 40, 2800, 154);
+  c.fillStyle = "#334155"; c.fillRect(camx - 1400, 188, 2800, 8);
   c.textAlign = "center"; c.textBaseline = "alphabetic";
-  c.fillStyle = "#e2e8f0"; c.font = "800 24px system-ui,sans-serif";
-  c.fillText("إنجليزي · الوحدة ١ والوحدة ٢", 550, 56);
-  c.fillStyle = "#94a3b8"; c.font = "700 12px system-ui,sans-serif";
-  c.fillText("Unit 1 — Inside the World of Care · Unit 2 — The Power of Machines", 550, 82);
+  c.fillStyle = "#e2e8f0"; c.font = "800 22px system-ui,sans-serif";
+  c.fillText("إنجليزي", camx, 96);
+  c.fillStyle = "#cbd5e1"; c.font = "800 17px system-ui,sans-serif";
+  c.fillText("الوحدة ١ والوحدة ٢", camx, 124);
+  c.fillStyle = "#94a3b8"; c.font = "700 13px system-ui,sans-serif";
+  c.fillText("Unit 1 & Unit 2", camx, 148);
+  c.font = "700 11px system-ui,sans-serif"; c.fillStyle = "#7c8aa0";
+  c.fillText("Inside the World of Care · The Power of Machines", camx, 168);
   if(!st) return;
   G.items.forEach(function(it){
     var near = Math.hypot(W.P.x - it.x, W.P.y - it.y) < it.r + 60;
