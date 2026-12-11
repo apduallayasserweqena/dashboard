@@ -5,6 +5,13 @@ var D = window.W2DATA, E = window.EGY;
 var cv = document.getElementById("cv"), cx = cv.getContext("2d");
 var $ = function(id){ return document.getElementById(id); };
 var AR = function(n){ return String(n).replace(/\d/g, function(d){ return "٠١٢٣٤٥٦٧٨٩"[d]; }); };
+var navCss = document.createElement("style");
+navCss.textContent = "#w2nav{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:7;display:none;gap:6px;overflow-x:auto;padding:6px;background:rgba(8,14,26,.9);border:1px solid rgba(147,197,253,.42);border-radius:14px;-webkit-overflow-scrolling:touch}" +
+  "#w2nav button{flex:0 0 auto;min-height:40px;padding:0 12px;border-radius:11px;border:1px solid rgba(147,197,253,.45);background:#16243b;color:#dbeafe;font:800 12.5px system-ui,sans-serif;white-space:nowrap;font-family:inherit}" +
+  "#w2nav button:active{transform:scale(.96)}" +
+  "body.w2nav #acts{bottom:calc(env(safe-area-inset-bottom,0px) + 76px)}" +
+  "body.w2nav #dlg{bottom:calc(env(safe-area-inset-bottom,0px) + 76px)}";
+document.head.appendChild(navCss);
 
 /* ---------- saved choices (own keys, nothing of the dashboard is touched) ---------- */
 function load(k, def){ try{ var v = JSON.parse(localStorage.getItem(k)); return v || def; }catch(e){ return def; } }
@@ -459,14 +466,55 @@ function go(id, spawn, after){
     tapTarget = null; scene = scenes[id]; P.x = spawn.x; P.y = spawn.y; cam.x = P.x; cam.y = P.y; snapCam = true;
     $("place").textContent = scene.name;
     if(after) after();
+    navChips();
     setTimeout(function(){ f.classList.remove("on"); }, 60);
   }, 260);
 }
 function enter(room){
   lastStreet = {x: P.x, y: P.y + (P.y < 500 ? 20 : -20)};
-  go(room, scenes[room].spawn, function(){ mission = null; renderMission(); });
+  go(room, scenes[room].spawn, function(){
+    mission = null; renderMission();
+    /* on a phone the room is wider than the screen: land him at a bench, not on an empty floor */
+    if(innerWidth < 620){
+      var sc = scenes[room];
+      var st = (sc.items || []).filter(function(it){ return it.label && !it.alt && !it.k; })[0];
+      if(st){ P.x = st.x; P.y = Math.min(sc.H - 16, st.y + 66); cam.x = P.x; cam.y = P.y; snapCam = true; }
+    }
+  });
 }
-function leave(){ var s = lastStreet || scenes.street.spawn; mission = null; renderMission(); go("street", s); }
+function leave(){ var s = lastStreet || scenes.street.spawn; mission = null; renderMission();
+  go("street", s, function(){
+    /* on a phone, come out of a house facing the row of doors */
+    if(innerWidth < 620){ P.x = 720; P.y = 520; cam.x = P.x; cam.y = P.y; snapCam = true; }
+  });
+}
+
+/* ---------- phone: a one-line strip of what this place has, so it never reads as empty ---------- */
+var navEl = null;
+function navChips(){
+  if(!navEl){ navEl = document.createElement("div"); navEl.id = "w2nav"; document.body.appendChild(navEl); }
+  var items = (scene.items || []).filter(function(it){ return it.label && !it.k; });
+  if(!(innerWidth < 620) || !items.length || items.length > 12){
+    navEl.style.display = "none"; document.body.classList.remove("w2nav"); return;
+  }
+  navEl.style.display = "flex"; document.body.classList.add("w2nav");
+  navEl.innerHTML = "";
+  items.forEach(function(it){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = String(it.label).replace(/^ادخل /, "");
+    b.onclick = function(e){ if(e && e.stopPropagation) e.stopPropagation(); goTo(it); };
+    navEl.appendChild(b);
+  });
+}
+function goTo(it){
+  var f = $("fade"); f.classList.add("on");
+  setTimeout(function(){
+    P.x = it.x; P.y = Math.min(scene.H - 12, it.y + 56); cam.x = P.x; cam.y = P.y; snapCam = true;
+    setTimeout(function(){ f.classList.remove("on"); }, 60);
+    try{ if(it.fn) it.fn(); }catch(e){}
+  }, 260);
+}
 
 /* ---------- missions ---------- */
 var mission = null;
@@ -744,5 +792,6 @@ window.W2 = {scenes: scenes, say: say, toast: toast, sGood: sGood, sBad: sBad, s
       return {ar: l.ar, en: l.en, src: l.drive && l.drive.label}; }catch(e){ return null; } }};
 window.__w2 = {inside: function(r){ for(var d=0;d<200;d+=6) for(var a=0;a<6.3;a+=.4){ var x=r.cx+Math.cos(a)*d,y=r.cy+Math.sin(a)*d; if(inPoly(x,y,r.p)) return [x,y]; } return [r.cx,r.cy]; }, P: P, get scene(){ return scene; }, scenes: scenes, enter: enter, leave: leave, startMission: startMission, regs: regs,
   get mission(){ return mission; }, landHere: landHere, arriveGate: arriveGate, gateAt: gateAt, prog: prog};
+navChips();
 requestAnimationFrame(frame);
 })();
