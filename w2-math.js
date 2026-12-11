@@ -53,6 +53,10 @@ css.textContent =
   "#mp .out{background:#0b1526;border:1px solid rgba(147,197,253,.3);border-radius:14px;padding:10px;margin:6px 0;font-size:14px;line-height:2;color:#dbeafe}" +
   "#mp .cv{display:block;width:100%;max-width:340px;margin:8px auto;background:#0b1526;border-radius:14px;border:1px solid rgba(147,197,253,.3)}";
 document.head.appendChild(css);
+/* every room panel starts below the top bar, so a card never slides under it */
+var css2 = document.createElement("style");
+css2.textContent = "#stn,#mcq,#e2p,#mp{padding-top:calc(env(safe-area-inset-top,0px) + 66px) !important}";
+document.head.appendChild(css2);
 var panel = document.createElement("div"); panel.id = "mp"; document.body.appendChild(panel);
 function openP(){ panel.classList.add("on"); }
 function closeP(){ panel.classList.remove("on"); panel.innerHTML = ""; panel.onclick = null; }
@@ -128,8 +132,8 @@ function clearGame(){
 function near(it){ return Math.hypot(W.P.x - it.x, W.P.y - it.y) < it.r + 55; }
 
 /* one pad on the floor: round, with a value in the middle */
-function pad(x, y, txt, val, fn, big, col){
-  var it = addItem({x: x, y: y, r: 88, label: big ? ("اختار " + txt) : txt, fn: fn});
+function pad(x, y, txt, val, fn, big, col, rad){
+  var it = addItem({x: x, y: y, r: rad || 88, label: big ? ("اختار " + txt) : txt, fn: fn});
   it.k = "pad"; it.txt = txt; it.big = !!big; it.col = col || null;
   return it;
 }
@@ -146,7 +150,7 @@ function tfWalk(uid){
   for(var k = 0; k < st.total; k++) st.q.push(all[(start + k) % all.length]);
   tfTurn[uid] = (start + st.total) % all.length;
   G.active = st;
-  st.pads = [pad(370, 600, "صح ✓", true, function(){ tfAns(true); }, false, "#22c55e"), pad(730, 600, "غلط ✗", false, function(){ tfAns(false); }, false, "#f59e0b")];
+  st.pads = [pad(560, 428, "صح ✓", true, function(){ tfAns(true); }, false, "#22c55e", 78), pad(840, 428, "غلط ✗", false, function(){ tfAns(false); }, false, "#f59e0b", 78)];
   nextTf();
   W.sTap();
   W.say(uid === "m10" ? "جناح الجبر" : "جناح التفاضل", [
@@ -197,9 +201,9 @@ function matWalk(){
   while(others.length < 3){ if(others.indexOf(fill) < 0 && fill !== ans) others.push(fill); fill++; }
   var st = {kind: "mat", ex: ex, cell: cell, ans: ans, work: work, done: false};
   G.active = st;
-  var xs = [300, 470, 640, 810];
+  var xs = [520, 630, 740, 850];
   shuffle([ans].concat(others)).forEach(function(v, k){
-    pad(xs[k], 600, AR(v), v, function(){ matAns(v); }, true);
+    pad(xs[k], 428, AR(v), v, function(){ matAns(v); }, true, null, 54);
   });
   W.sTap();
   W.say("ضرب المصفوفات", [
@@ -233,8 +237,8 @@ function detWalk(){
   var n = ans + 3; while(uniq.length < 3){ if(uniq.indexOf(n) < 0) uniq.push(n); n++; }
   var st = {kind: "det", m: m, ans: ans, work: work};
   G.active = st;
-  var xs = [300, 470, 640, 810];
-  shuffle(uniq.slice(0, 4)).forEach(function(v, k){ pad(xs[k], 600, AR(v), v, function(){ detAns(v); }, true); });
+  var xs = [520, 630, 740, 850];
+  shuffle(uniq.slice(0, 4)).forEach(function(v, k){ pad(xs[k], 428, AR(v), v, function(){ detAns(v); }, true, null, 54); });
   W.sTap();
   W.say("المحدد 2×2", [
     "المصفوفة على السبورة. احسب المحدد |A|.",
@@ -407,21 +411,21 @@ function curveBench(){
 }
 
 /* ================= the room ================= */
-var S = {id: "math", name: "رياضيات", W: 1100, H: 760, solids: [], items: [], npcs: [], pins: []};
-S.spawn = {x: 550, y: 690};
-S.items.push({x: 550, y: 742, r: 90, label: "اخرج للشارع", alt: true, fn: function(){ clearGame(); W.leave(); }});
+var S = {id: "math", name: "رياضيات", W: 1400, H: 560, solids: [], items: [], npcs: [], pins: []};
+S.spawn = {x: 700, y: 460};
+S.items.push({x: 700, y: 535, r: 84, label: "اخرج للشارع", alt: true, fn: function(){ clearGame(); W.leave(); }});
 
 var stations = [
-  {x: 550, y: 205, signBelow: true, sign: "ضرب المصفوفات ✖️", label: "ضرب المصفوفات (امشي) ✖️", fn: function(){ matWalk(); }},
-  {x: 120, y: 340, sign: "صح/غلط · الجبر", label: "صح ولا غلط · الجبر 🚶", fn: function(){ tfWalk("m10"); }},
-  {x: 980, y: 340, sign: "صح/غلط · التفاضل", label: "صح ولا غلط · التفاضل 🚶", fn: function(){ tfWalk("m9"); }},
-  {x: 120, y: 510, sign: "المحدد 2×2", label: "المحدد 2×2 (امشي) 🧮", fn: function(){ detWalk(); }},
-  {x: 980, y: 510, sign: "المنحنى والنقاط الحرجة", label: "المنحنى والنقاط الحرجة 📈", fn: function(){ curveBench(); }},
-  {x: 300, y: 665, sign: "تباديل وتوافيق", label: "عداد التباديل والتوافيق 🔢", fn: function(){ counterBench(); }},
-  {x: 800, y: 665, sign: "أسئلة الدروس", label: "أسئلة الدروس 📝", fn: function(){ picker(); }}
+  {x: 700, y: 240, signBelow: true, sign: "ضرب المصفوفات ✖️", label: "ضرب المصفوفات (امشي) ✖️", fn: function(){ matWalk(); }},
+  {x: 200, y: 300, sign: "صح/غلط · الجبر", label: "صح ولا غلط · الجبر 🚶", fn: function(){ tfWalk("m10"); }},
+  {x: 1200, y: 300, sign: "صح/غلط · التفاضل", label: "صح ولا غلط · التفاضل 🚶", fn: function(){ tfWalk("m9"); }},
+  {x: 200, y: 470, sign: "المحدد 2×2", label: "المحدد 2×2 (امشي) 🧮", fn: function(){ detWalk(); }},
+  {x: 1200, y: 470, sign: "المنحنى والنقاط الحرجة", label: "المنحنى والنقاط الحرجة 📈", fn: function(){ curveBench(); }},
+  {x: 450, y: 520, sign: "تباديل وتوافيق", label: "عداد التباديل والتوافيق 🔢", fn: function(){ counterBench(); }},
+  {x: 950, y: 520, sign: "أسئلة الدروس", label: "أسئلة الدروس 📝", fn: function(){ picker(); }}
 ];
-stations.forEach(function(st){ S.items.push({x: st.x, y: st.y, r: 78, label: st.label, fn: st.fn}); });
-S.npcs.push({x: 640, y: 560, name: "أ. سمير", look: {skin: 2, hair: 1, hairCol: 2, shirt: 4, pants: 1}, face: "down",
+stations.forEach(function(st){ S.items.push({x: st.x, y: st.y, r: 74, label: st.label, fn: st.fn}); });
+S.npcs.push({x: 980, y: 372, name: "أ. سمير", look: {skin: 2, hair: 1, hairCol: 2, shirt: 4, pants: 1}, face: "down",
   talk: function(){
     W.say("أ. سمير", [
       "أهلًا. البيت ده للرياضيات: شمال جناح الجبر — الوحدة ١٠ (تباديل، توافيق، ذات الحدين، محددات، مصفوفات).",
@@ -433,40 +437,43 @@ S.npcs.push({x: 640, y: 560, name: "أ. سمير", look: {skin: 2, hair: 1, hair
 
 S.draw = function(t){
   var c = W.ctx();
+  /* the room is shorter than a tall phone screen, so fill around it instead of showing black */
+  c.fillStyle = "#2b3442"; c.fillRect(-3000, -3000, S.W + 6000, 3000);
+  c.fillStyle = "#efe7d8"; c.fillRect(-3000, S.H, S.W + 6000, 3000);
   /* floor */
   c.fillStyle = "#efe7d8"; c.fillRect(0, 0, S.W, S.H);
   c.fillStyle = "#e4dac7";
-  for(var x = 0; x < S.W; x += 80) for(var y = 110; y < S.H; y += 80) if(((x + y) / 80) % 2 === 0) c.fillRect(x, y, 80, 80);
-  /* walls */
-  c.fillStyle = "#2b3442"; c.fillRect(0, 0, S.W, 110);
-  c.fillStyle = "#334155"; c.fillRect(0, 100, S.W, 12);
+  for(var x = -2400; x < S.W + 2400; x += 80) for(var y = 170; y < S.H + 2400; y += 80) if(((x + y) / 80) % 2 === 0) c.fillRect(x, y, 80, 80);
+  /* the wall header, tall enough to stay clear of the top bar on a phone */
+  c.fillStyle = "#2b3442"; c.fillRect(0, 0, S.W, 170);
+  c.fillStyle = "#334155"; c.fillRect(0, 160, S.W, 12);
   c.textAlign = "center"; c.textBaseline = "alphabetic";
   c.fillStyle = "#e2e8f0"; c.font = "800 26px system-ui,sans-serif";
-  c.fillText("رياضيات", 550, 52);
+  c.fillText("رياضيات", 700, 118);
   c.font = "700 14px system-ui,sans-serif"; c.fillStyle = "#94a3b8";
-  c.fillText("الوحدة ١٠ جبر ٢ · الوحدة ٩ تفاضل", 550, 78);
+  c.fillText("الوحدة ١٠ جبر ٢ · الوحدة ٩ تفاضل", 700, 146);
   /* the two wings */
   c.strokeStyle = "rgba(100,116,139,.45)"; c.lineWidth = 3; c.setLineDash([10, 10]);
-  c.beginPath(); c.moveTo(550, 115); c.lineTo(550, S.H - 10); c.stroke(); c.setLineDash([]);
+  c.beginPath(); c.moveTo(700, 175); c.lineTo(700, S.H - 8); c.stroke(); c.setLineDash([]);
   c.font = "800 15px system-ui,sans-serif"; c.fillStyle = "#64748b";
-  c.fillText("جناح الجبر · الوحدة ١٠", 265, 145);
-  c.fillText("جناح التفاضل · الوحدة ٩", 835, 145);
+  c.fillText("جناح الجبر · الوحدة ١٠", 430, 196);
+  c.fillText("جناح التفاضل · الوحدة ٩", 970, 196);
   /* chalkboards */
-  board(c, 55, 195, 240, 92);
+  board(c, 60, 206, 240, 84);
   c.fillStyle = "#e8f1ff"; c.font = "800 15px ui-monospace,Menlo,monospace"; c.textAlign = "center";
-  c.fillText("A = (a b; c d)", 175, 232); c.fillStyle = "#fde68a";
-  c.fillText("|A| = ad − bc", 175, 262);
-  board(c, 805, 195, 240, 92);
+  c.fillText("A = (a b; c d)", 180, 240); c.fillStyle = "#fde68a";
+  c.fillText("|A| = ad − bc", 180, 268);
+  board(c, 1100, 206, 240, 84);
   c.strokeStyle = "#7dd3fc"; c.lineWidth = 3; c.beginPath();
-  for(var i = 0; i <= 60; i++){ var u = i / 60, px = 820 + u * 210, py = 240 - Math.sin(u * 6.2) * 22 + u * 18; i ? c.lineTo(px, py) : c.moveTo(px, py); }
+  for(var i = 0; i <= 60; i++){ var u = i / 60, px = 1115 + u * 210, py = 248 - Math.sin(u * 6.2) * 20 + u * 16; i ? c.lineTo(px, py) : c.moveTo(px, py); }
   c.stroke();
-  c.fillStyle = "#9db0d0"; c.font = "800 12px system-ui,sans-serif"; c.textAlign = "center"; c.fillText("f′(x) = 0", 925, 278);
+  c.fillStyle = "#9db0d0"; c.font = "800 12px system-ui,sans-serif"; c.textAlign = "center"; c.fillText("f′(x) = 0", 1220, 284);
   /* signs over the stations */
   c.font = "800 14px system-ui,sans-serif"; c.fillStyle = "#1e293b"; c.textAlign = "center";
-  if(!G.active) stations.forEach(function(st){ c.fillText(st.sign, st.x, st.y + (st.signBelow ? 100 : -88)); });
+  if(!G.active) stations.forEach(function(st){ c.fillText(st.sign, st.x, st.y + (st.signBelow ? 96 : -86)); });
   /* exit */
-  c.fillStyle = "rgba(253,230,138,.5)"; c.beginPath(); c.ellipse(550, 742, 80, 22, 0, 0, 7); c.fill();
-  c.font = "800 14px system-ui,sans-serif"; c.fillStyle = "#92400e"; c.fillText("باب الخروج", 550, 746);
+  c.fillStyle = "rgba(253,230,138,.5)"; c.beginPath(); c.ellipse(700, 535, 78, 20, 0, 0, 7); c.fill();
+  c.font = "800 14px system-ui,sans-serif"; c.fillStyle = "#92400e"; c.fillText("باب الخروج", 700, 539);
   /* the running walk game */
   drawGame(c, t);
 };
@@ -481,35 +488,34 @@ function drawGame(c, t){
   /* the statement board */
   if(st.kind === "tf" && st.cur){
     var it = st.cur;
-    box(c, 550, 300, 470, 170);
+    box(c, 700, 265, 470, 150);
     c.textAlign = "center"; c.textBaseline = "alphabetic";
     c.fillStyle = "#fcd34d"; c.font = "800 12.5px system-ui,sans-serif";
-    c.fillText("جملة " + AR(st.i + 1) + " من " + AR(st.total) + " · " + it.l.ar, 550, 240);
+    c.fillText("جملة " + AR(st.i + 1) + " من " + AR(st.total) + " · " + it.l.ar, 700, 214);
     var lines = wrap(it.s, 30).slice(0, 4);
-    c.fillStyle = "#e8f1ff"; c.font = "800 18px system-ui,sans-serif";
-    var y0 = 300 - (lines.length - 1) * 13;
-    lines.forEach(function(ln, k){ c.fillText(ln, 550, y0 + k * 26); });
+    c.fillStyle = "#e8f1ff"; c.font = "800 17px system-ui,sans-serif";
+    var y0 = 268 - (lines.length - 1) * 12;
+    lines.forEach(function(ln, k){ c.fillText(ln, 700, y0 + k * 24); });
   }
   if(st.kind === "mat"){
-    box(c, 550, 300, 660, 200);
+    box(c, 700, 265, 470, 160);
     c.textAlign = "center"; c.textBaseline = "alphabetic";
-    c.fillStyle = "#fcd34d"; c.font = "800 13px system-ui,sans-serif";
-    c.fillText("احسب الحد اللي في الصف " + AR(st.cell[0] + 1) + " والعمود " + AR(st.cell[1] + 1) + " من A × B", 550, 226);
-    matrix(c, st.ex.a, 300, 300, st.cell, "A");
-    matrix(c, st.ex.b, 560, 300, null, "B");
-    c.fillStyle = "#e8f1ff"; c.font = "800 26px system-ui,sans-serif"; c.fillText("×", 430, 310);
-    c.fillStyle = "#fcd34d"; c.font = "800 20px system-ui,sans-serif"; c.fillText("= ?", 690, 310);
-    c.fillStyle = "#9db0d0"; c.font = "800 12px system-ui,sans-serif";
-    c.fillText("صف من A × عمود من B، كل عنصر بيتضرب في اللي قصاده والنتايج بتتجمع", 550, 386);
+    c.fillStyle = "#fcd34d"; c.font = "800 12.5px system-ui,sans-serif";
+    c.fillText("احسب الحد اللي في الصف " + AR(st.cell[0] + 1) + " والعمود " + AR(st.cell[1] + 1) + " من A × B", 700, 208);
+    matrix(c, st.ex.a, 600, 272, st.cell, "A");
+    matrix(c, st.ex.b, 800, 272, null, "B");
+    c.fillStyle = "#e8f1ff"; c.font = "800 24px system-ui,sans-serif"; c.fillText("×", 700, 280);
+    c.fillStyle = "#9db0d0"; c.font = "800 11.5px system-ui,sans-serif";
+    c.fillText("صف من A × عمود من B، اضرب وجمع", 700, 340);
   }
   if(st.kind === "det"){
-    box(c, 550, 300, 420, 190);
+    box(c, 700, 265, 420, 160);
     c.textAlign = "center"; c.textBaseline = "alphabetic";
-    c.fillStyle = "#fcd34d"; c.font = "800 13px system-ui,sans-serif";
-    c.fillText("احسب |A| — المحدد من الرتبة التانية", 550, 232);
-    matrix(c, st.m, 550, 310, null, "A");
-    c.fillStyle = "#9db0d0"; c.font = "800 12px system-ui,sans-serif";
-    c.fillText("القطر الرئيسي ناقص القطر الفرعي", 550, 380);
+    c.fillStyle = "#fcd34d"; c.font = "800 12.5px system-ui,sans-serif";
+    c.fillText("احسب |A| — المحدد من الرتبة التانية", 700, 212);
+    matrix(c, st.m, 700, 272, null, "A");
+    c.fillStyle = "#9db0d0"; c.font = "800 11.5px system-ui,sans-serif";
+    c.fillText("القطر الرئيسي ناقص القطر الفرعي", 700, 344);
   }
   /* pads */
   G.items.forEach(function(it){
@@ -520,7 +526,7 @@ function drawGame(c, t){
     c.strokeStyle = nn ? "#fde68a" : (it.col || "rgba(147,197,253,.55)"); c.lineWidth = nn ? 5 : 3; c.stroke();
     c.fillStyle = nn ? "#111827" : (it.col || "#e8f1ff");
     c.textAlign = "center"; c.textBaseline = "middle";
-    c.font = (it.big ? "800 30px" : "800 24px") + " system-ui,sans-serif";
+    c.font = (it.big ? "800 26px" : "800 22px") + " system-ui,sans-serif";
     c.fillText(it.txt, it.x, it.y + 1);
     c.textBaseline = "alphabetic";
   });
@@ -530,18 +536,17 @@ function box(c, cx, cy, w, h){
   c.strokeStyle = "rgba(147,197,253,.45)"; c.lineWidth = 3; c.stroke();
 }
 function matrix(c, m, cx, cy, hl, name){
-  var cw = 78, ch = 62, x0 = cx - cw, y0 = cy - ch;
+  var cw = 62, ch = 54, x0 = cx - cw, y0 = cy - ch;
   c.fillStyle = "#0b1526"; rr(c, x0, y0, cw * 2, ch * 2, 10); c.fill();
-  c.strokeStyle = "#7dd3fc"; c.lineWidth = 3;
   for(var i = 0; i < 2; i++) for(var j = 0; j < 2; j++){
     var px = x0 + j * cw, py = y0 + i * ch;
     if(hl && hl[0] === i && hl[1] === j){ c.fillStyle = "rgba(253,230,138,.22)"; c.fillRect(px, py, cw, ch); }
     c.strokeStyle = "rgba(125,211,252,.35)"; c.lineWidth = 1; c.strokeRect(px, py, cw, ch);
-    c.fillStyle = "#e8f1ff"; c.font = "800 24px system-ui,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillStyle = "#e8f1ff"; c.font = "800 21px system-ui,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
     c.fillText(AR(m[i][j]), px + cw / 2, py + ch / 2 + 1);
   }
-  c.textBaseline = "alphabetic"; c.fillStyle = "#fcd34d"; c.font = "800 16px system-ui,sans-serif";
-  c.fillText(name, cx, y0 - 12);
+  c.textBaseline = "alphabetic"; c.fillStyle = "#fcd34d"; c.font = "800 14px system-ui,sans-serif";
+  c.fillText(name, cx, y0 - 10);
 }
 
 W.addRoom("math", S, "رياضيات");
