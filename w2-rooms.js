@@ -60,7 +60,7 @@ function mcq(cfg){
     if(b.classList.contains("cl")){ close(); return; }
     W.sTap();
     if(b.dataset.k !== undefined){
-      var cur = panel._cur, right = cur.opts[cur.it.a];
+      var cur = panel._cur, right = cur.it.opts[cur.it.a];
       if(cur.opts[+b.dataset.k] === right){
         var g = cur.it.gloss ? '<div>' + cur.it.gloss + '</div>' : "";
         fb(true, '<div>صح: <span class="en">' + right + '</span></div>' + g);
