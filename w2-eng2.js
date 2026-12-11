@@ -39,9 +39,18 @@ function esc(s){ return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").r
 function isEn(s){ return /[A-Za-z]{2}/.test(s); }
 function shuffle(a){ a = a.slice(); for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 function tm(list){ return '<div class="tm">' + list.map(function(x){ return '<span><b>' + esc(x[0]) + '</b> · ' + x[1] + '</span>'; }).join("") + '</div>'; }
+/* titles as the lesson pack has them (الوحدة ٢ — The Power of Machines) */
+var TITLES = {
+  eng2v: {ar: "الوحدة ٢ — كلمات الكتاب: الآلات والدعم الفني", en: "Unit 2 — The book's own words: machines & tech support",
+          src: "كتاب الوزارة — English, Secondary Schools Year Three, Term 1 (2025-2026)"},
+  eng2g: {ar: "الوحدة ٢ — قواعد: الكلام المنقول", en: "Unit 2 — Grammar: Reported statements & commands",
+          src: "كتاب الوزارة — English, Secondary Schools Year Three, Term 1 (2025-2026)"},
+  eng2s: {ar: "الوحدة ٢ — المهارات والامتحان (الكتابة)", en: "Unit 2 — Skills & exam practice: narrative & descriptive writing",
+          src: "كتاب الوزارة — English, Secondary Schools Year Three, Term 1 (2025-2026)"}
+};
 function refs(ids){
   return '<div class="rf">📖 ' + ids.map(function(id){
-    var l = W.lesson("eng", "u2", id);
+    var l = TITLES[id] || W.lesson("eng", "u2", id);
     return l ? (l.ar + " · " + l.en + (l.src ? " · المصدر: " + l.src : "")) : id;
   }).join("<br>📖 ") + '</div>';
 }
@@ -109,6 +118,13 @@ var oldDraw = S.draw;
 S.draw = function(t){
   oldDraw(t);
   var c = W.ctx(), st = G.active;
+  /* the house now holds Unit 1 and Unit 2, so the wall header says both */
+  c.fillStyle = "#2b3442"; c.fillRect(150, 24, 800, 76);
+  c.textAlign = "center"; c.textBaseline = "alphabetic";
+  c.fillStyle = "#e2e8f0"; c.font = "800 24px system-ui,sans-serif";
+  c.fillText("إنجليزي · الوحدة ١ والوحدة ٢", 550, 56);
+  c.fillStyle = "#94a3b8"; c.font = "700 12px system-ui,sans-serif";
+  c.fillText("Unit 1 — Inside the World of Care · Unit 2 — The Power of Machines", 550, 82);
   if(!st) return;
   G.items.forEach(function(it){
     var near = Math.hypot(W.P.x - it.x, W.P.y - it.y) < it.r + 60;
@@ -133,6 +149,15 @@ S.draw = function(t){
       c.fillText(st.kind === "w" ? "المعنى" : "الموقف", it.x, it.y + 36);
     }
   });
+  /* the lesson this set comes from, on the board */
+  var tt = TITLES.eng2v;
+  c.fillStyle = "rgba(255,255,255,.82)"; rr(c, 318, 216, 464, 86, 12); c.fill();
+  c.strokeStyle = "rgba(30,41,59,.3)"; c.lineWidth = 2; c.stroke();
+  c.textAlign = "center"; c.textBaseline = "alphabetic";
+  c.fillStyle = "#0f172a"; c.font = "800 13px system-ui,sans-serif";
+  c.fillText(tt.ar, 550, 240);
+  c.fillStyle = "#475569"; c.font = "700 10.5px system-ui,sans-serif";
+  wrap("المصدر: " + tt.src, 60).slice(0, 2).forEach(function(ln, k){ c.fillText(ln, 550, 262 + k * 15); });
   if(st.carried){
     var px = W.P.x, py = W.P.y - 96;
     c.fillStyle = "rgba(253,230,138,.95)"; rr(c, px - 70, py - 20, 140, 40, 10); c.fill();
