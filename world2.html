@@ -92,11 +92,11 @@
 <script src="lock.js"></script>
 <script>
 (function(){
-  var files = ["egypt.js","w2-data.js","w2.js","w2-phys.js","w2-rooms-data.js","w2-rooms.js","w2-react.js","w2-eng2-data.js","w2-eng2.js","w2-math-data.js","w2-math.js"];
+  var files = ["egypt.js","w2-data.js","w2.js","w2-phys.js","w2-rooms-data.js","w2-rooms.js","w2-react.js","w2-eng2-data.js","w2-eng2.js","w2-math-data.js","w2-math.js","w2-econ-data.js","w2-econ.js"];
   function next(){
     if(!files.length) return;
     var s = document.createElement("script");
-    s.src = files.shift() + "?v=8";
+    s.src = files.shift() + "?v=9";
     s.onload = next; s.onerror = next;
     document.body.appendChild(s);
   }
