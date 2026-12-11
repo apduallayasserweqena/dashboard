@@ -12,7 +12,7 @@ var AR = W.AR, rr = W.rr;
 /* ---------- panel chrome (also lifts every room panel above the small lock button) ---------- */
 var css = document.createElement("style");
 css.textContent =
-  "#stn,#mcq,#rx,#e2p{z-index:70 !important}" +
+  "#stn,#mcq,#rx,#e2p{z-index:70 !important;background:rgba(3,6,12,.94) !important}" +
   "#e2p{position:fixed;inset:0;z-index:70;display:none;align-items:flex-start;justify-content:center;background:rgba(3,6,12,.72);padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 10px;overflow:auto}" +
   "#e2p.on{display:flex}" +
   "#e2p .sb{width:100%;max-width:520px;background:#0f1a2e;border:2px solid #475569;border-radius:20px;padding:12px}" +
