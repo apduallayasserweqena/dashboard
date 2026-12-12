@@ -260,9 +260,9 @@ function regByName(n){ for(var i = 0; i < regs.length; i++){ if(regs[i].n === n)
 
 function buildMap(){
   var S = {id: "map", name: "بيت الخريطة", W: MROOM.W, H: MROOM.H, solids: [], items: [], npcs: [], pins: []};
-  S.spawn = {x: 330, y: 1700};
+  S.spawn = {x: 600, y: 1250};
   S.items.push({x: 200, y: 1790, r: 90, label: "اخرج للشارع", alt: true, fn: function(){ leave(); }});
-  S.npcs.push({x: 430, y: 1690, name: "أبلة منى", look: {skin: 0, hair: 1, hairCol: 1, shirt: 4, pants: 2}, face: "right",
+  S.npcs.push({x: 400, y: 1230, name: "أبلة منى", look: {skin: 0, hair: 1, hairCol: 1, shirt: 4, pants: 2}, face: "right",
     talk: function(){ teacherTalk(); }});
   S.draw = drawMap;
   scenes.map = S;
