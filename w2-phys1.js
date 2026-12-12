@@ -33,6 +33,11 @@ css.textContent =
   "#p1p .row{display:flex;gap:8px;margin:6px 0}#p1p .row>*{flex:1;min-height:46px;border-radius:13px;border:1px solid rgba(147,197,253,.4);background:#16243b;color:#dbeafe;font-weight:800;font-size:14px;font-family:inherit}" +
   "#p1p table{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px}#p1p td,#p1p th{border:1px solid #2b3a56;padding:6px;line-height:1.6;text-align:right}#p1p th{background:#16243b;color:#fbbf24}";
 document.head.appendChild(css);
+/* the physics lab now holds six benches: on a phone the chip strip wraps instead of hiding the new ones */
+var navfix = document.createElement("style");
+navfix.textContent = "@media (max-width:620px){#w2nav{flex-wrap:wrap;justify-content:center}#w2nav button{flex:0 0 auto}" +
+  "body.w2nav #acts{bottom:calc(env(safe-area-inset-bottom,0px) + 118px)}body.w2nav #dlg{bottom:calc(env(safe-area-inset-bottom,0px) + 118px)}}";
+document.head.appendChild(navfix);
 var panel = document.createElement("div"); panel.id = "p1p"; document.body.appendChild(panel);
 
 function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
