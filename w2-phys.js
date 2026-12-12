@@ -26,8 +26,8 @@ S.draw = function(t){
   c.fillStyle = "#2b3442"; c.fillRect(0, 0, S.W, 110);
   c.fillStyle = "#334155"; c.fillRect(0, 100, S.W, 12);
   c.font = "800 26px system-ui,sans-serif"; c.textAlign = "center"; c.fillStyle = "#e2e8f0";
-  c.fillText("معمل الفيزياء · Physics Lab", 550, 52);
-  c.font = "700 14px system-ui,sans-serif"; c.fillStyle = "#94a3b8"; c.fillText("Unit 2 · Electromagnetic induction", 550, 78);
+  c.fillText("معمل الفيزياء", 550, 52);
+  c.font = "700 14px system-ui,sans-serif"; c.fillStyle = "#94a3b8"; c.fillText("الوحدة ١ المغناطيسية · الوحدة ٢ الحث الكهرومغناطيسي", 550, 78);
   bench(c, 120, 120);
   c.strokeStyle = "#b45309"; c.lineWidth = 5;
   for(var i = 0; i < 6; i++){ c.beginPath(); c.ellipse(210 + i * 12, 160, 8, 22, 0, 0, 7); c.stroke(); }
