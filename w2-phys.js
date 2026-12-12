@@ -25,9 +25,12 @@ S.draw = function(t){
   for(var x = 0; x < S.W; x += 80) for(var y = 0; y < S.H; y += 80) if(((x + y) / 80) % 2 === 0) c.fillRect(x, y, 80, 80);
   c.fillStyle = "#2b3442"; c.fillRect(0, 0, S.W, 110);
   c.fillStyle = "#334155"; c.fillRect(0, 100, S.W, 12);
+  /* the header rides the camera so a 360 phone still reads it whole */
+  var hz = c.getTransform(), hcam = (-hz.e + c.canvas.width / 2) / (hz.a || 1);
   c.font = "800 26px system-ui,sans-serif"; c.textAlign = "center"; c.fillStyle = "#e2e8f0";
-  c.fillText("معمل الفيزياء", 550, 52);
-  c.font = "700 14px system-ui,sans-serif"; c.fillStyle = "#94a3b8"; c.fillText("الوحدة ١ المغناطيسية · الوحدة ٢ الحث الكهرومغناطيسي", 550, 78);
+  c.fillText("معمل الفيزياء", hcam, 52);
+  c.font = "700 13px system-ui,sans-serif"; c.fillStyle = "#94a3b8";
+  c.fillText("الوحدة ١ المغناطيسية · الوحدة ٢ الحث", hcam, 78);
   bench(c, 120, 120);
   c.strokeStyle = "#b45309"; c.lineWidth = 5;
   for(var i = 0; i < 6; i++){ c.beginPath(); c.ellipse(210 + i * 12, 160, 8, 22, 0, 0, 7); c.stroke(); }
