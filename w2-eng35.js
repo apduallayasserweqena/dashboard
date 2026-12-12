@@ -47,7 +47,7 @@ function picker(){
     h += '<div class="uh">' + esc(u.ar) + '</div>';
     u.lessons.forEach(function(l, li){
       h += '<button class="les" data-u="' + ui + '" data-l="' + li + '">' + esc(l.ar) +
-        '<small>' + esc(l.src) + ' · ' + AR(l.quiz.length) + ' أسئلة</small></button>';
+        '<small>الدرس من ' + esc(l.src) + ' · ' + AR(l.quiz.length) + ' أسئلة تدريب</small></button>';
     });
   });
   h += '<button class="cl">قفل</button></div>';
@@ -72,7 +72,7 @@ function quiz(u, l){
       '<div class="qq' + (isEn(it.q) ? "" : " ar") + '">' + esc(it.q) + '</div>' +
       opts.map(function(o, k){ return '<button class="op' + (isEn(o) ? "" : " ar") + '" data-k="' + k + '">' + esc(o) + '</button>'; }).join("") +
       '<div id="e35fb"></div>' +
-      '<div class="rf">📖 ' + esc(u.ar) + '<br>📖 ' + esc(l.ar) + '<br>📖 المصدر: ' + esc(l.src) + '</div>' +
+      '<div class="rf">📖 الدرس من: ' + esc(l.src) + '<br>📖 ' + esc(l.ar) + '<br>✍️ الأسئلة والشرح: تدريب مكتوب ليك، مش نص من الكتاب</div>' +
       '<button class="cl">قفل</button><button class="cl" data-back="1">رجوع للدروس</button></div>';
     panel._m = {it: it, opts: opts};
   }
@@ -100,4 +100,54 @@ function quiz(u, l){
 }
 
 S.items.push({x: 250, y: 640, r: 74, label: "أسئلة الوحدات ٣-٥ 📝", fn: picker});
+/* ---------- true / false, walked like the math and economics benches ---------- */
+var tfTurn = 0, tfState = null;
+function tfPool(){
+  var all = [];
+  D.units.forEach(function(u){ u.lessons.forEach(function(l){ (l.tf || []).forEach(function(p){ all.push({u: u, l: l, s: p.s, t: p.t}); }); }); });
+  return all;
+}
+function tfClear(){
+  if(!tfState) return;
+  [tfState.yes, tfState.no].forEach(function(it){
+    var i = S.items.indexOf(it); if(i >= 0) S.items.splice(i, 1);
+  });
+  tfState = null;
+}
+function tfBench(){
+  tfClear();
+  var all = tfPool();
+  if(!all.length){ W.toast("مفيش جمل في الوحدات دي"); return; }
+  var st = {q: [], i: 0, total: 3, cur: null};
+  var start = tfTurn % all.length;
+  for(var k = 0; k < st.total; k++) st.q.push(all[(start + k) % all.length]);
+  tfTurn = (start + st.total) % all.length;
+  st.yes = {x: 720, y: 560, r: 76, label: "صح ✓", fn: function(){ tfAns(true); }};
+  st.no = {x: 940, y: 560, r: 76, label: "غلط ✗", fn: function(){ tfAns(false); }};
+  S.items.push(st.yes); S.items.push(st.no);
+  tfState = st;
+  tfAsk();
+}
+function tfAsk(){
+  var st = tfState; if(!st) return;
+  if(st.i >= st.total){ tfDone(); return; }
+  st.cur = st.q[st.i];
+  W.say("صح ولا غلط", [st.cur.s, "امشي للوحة «صح ✓» لو الجملة صح، أو «غلط ✗» لو غلط."]);
+}
+function tfAns(v){
+  var st = tfState; if(!st || !st.cur) return;
+  var it = st.cur;
+  if(v === it.t){
+    W.sGood(); st.i++;
+    if(st.i >= st.total){ W.say("تمام", ["صح. " + it.s, "خلصت " + AR(st.total) + " جمل من " + it.l.ar + ". افتح البنش تاني لمجموعة جديدة."]); tfDone(); }
+    else { W.say("صح", ["صح. " + it.s, "باقي " + AR(st.total - st.i) + " جملة."]); tfAsk(); }
+  } else {
+    W.sBad();
+    W.say("مش كده", ["لأ، الجملة دي " + (it.t ? "صح" : "غلط") + ".", "من درس: " + it.l.ar + " (الدرس من " + it.l.src + ")", "جرّب تاني، اللوحتين زي ما هما."]);
+  }
+}
+function tfDone(){ tfClear(); }
+
+S.items.push({x: 480, y: 300, r: 74, label: "صح ولا غلط · الوحدات ٣-٥ ✓✗", fn: tfBench});
+
 })();
