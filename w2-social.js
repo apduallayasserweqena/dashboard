@@ -100,7 +100,7 @@ function quiz(u, l){
   render();
 }
 
-S.items.push({x: 600, y: 1180, r: 78, label: "أسئلة الدراسات 🗺️", fn: picker});
+S.items.push({x: 640, y: 720, r: 78, label: "أسئلة الدراسات 🗺️", fn: picker});
 /* ---------- true / false, walked like the math and economics benches ---------- */
 var tfTurn = 0, tfState = null;
 function tfPool(){
@@ -123,8 +123,8 @@ function tfBench(){
   var start = tfTurn % all.length;
   for(var k = 0; k < st.total; k++) st.q.push(all[(start + k) % all.length]);
   tfTurn = (start + st.total) % all.length;
-  st.yes = {x: 560, y: 1330, r: 76, label: "صح ✓", fn: function(){ tfAns(true); }};
-  st.no = {x: 940, y: 1330, r: 76, label: "غلط ✗", fn: function(){ tfAns(false); }};
+  st.yes = {x: 700, y: 880, r: 76, label: "صح ✓", fn: function(){ tfAns(true); }};
+  st.no = {x: 960, y: 880, r: 76, label: "غلط ✗", fn: function(){ tfAns(false); }};
   S.items.push(st.yes); S.items.push(st.no);
   tfState = st;
   tfAsk();
@@ -149,6 +149,6 @@ function tfAns(v){
 }
 function tfDone(){ tfClear(); }
 
-S.items.push({x: 900, y: 1180, r: 78, label: "صح ولا غلط · الدراسات ✓✗", fn: tfBench});
+S.items.push({x: 1000, y: 720, r: 78, label: "صح ولا غلط · الدراسات ✓✗", fn: tfBench});
 
 })();
