@@ -262,7 +262,7 @@ function buildMap(){
   var S = {id: "map", name: "بيت الخريطة", W: MROOM.W, H: MROOM.H, solids: [], items: [], npcs: [], pins: []};
   S.spawn = {x: 820, y: 800};
   S.items.push({x: 200, y: 1790, r: 90, label: "اخرج للشارع", alt: true, fn: function(){ leave(); }});
-  S.npcs.push({x: 600, y: 800, name: "أبلة منى", look: {skin: 0, hair: 1, hairCol: 1, shirt: 4, pants: 2}, face: "right",
+  S.npcs.push({x: 470, y: 900, name: "أبلة منى", look: {skin: 0, hair: 1, hairCol: 1, shirt: 4, pants: 2}, face: "right",
     talk: function(){ teacherTalk(); }});
   S.draw = drawMap;
   scenes.map = S;
