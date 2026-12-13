@@ -33,6 +33,10 @@ css.textContent =
   "#p1p .row{display:flex;gap:8px;margin:6px 0}#p1p .row>*{flex:1;min-height:46px;border-radius:13px;border:1px solid rgba(147,197,253,.4);background:#16243b;color:#dbeafe;font-weight:800;font-size:14px;font-family:inherit}" +
   "#p1p table{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px}#p1p td,#p1p th{border:1px solid #2b3a56;padding:6px;line-height:1.6;text-align:right}#p1p th{background:#16243b;color:#fbbf24}";
 document.head.appendChild(css);
+/* a crowded strip (ten benches in the lab) shrinks its chips so it stays two rows on a phone */
+var tightCss = document.createElement("style");
+tightCss.textContent = "#w2nav.tight{gap:4px;padding:4px}#w2nav.tight button{font-size:11px;padding:0 8px;min-height:32px;border-radius:9px}";
+document.head.appendChild(tightCss);
 /* the physics lab now holds six benches: on a phone the chip strip wraps into two rows
    and the action pill is lifted above it, so none of the benches hides off the strip */
 function navFix(){
@@ -44,6 +48,7 @@ function navFix(){
     return;
   }
   n.style.flexWrap = "wrap"; n.style.justifyContent = "center";
+  try{ n.classList.toggle("tight", n.children.length > 8); }catch(e){}
   var b = "calc(env(safe-area-inset-bottom,0px) + " + (n.offsetHeight + 12) + "px)";
   if(a) a.style.bottom = b; if(d) d.style.bottom = b;
 }
