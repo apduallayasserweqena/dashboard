@@ -35,7 +35,7 @@ css.textContent =
 document.head.appendChild(css);
 /* a crowded strip (ten benches in the lab) shrinks its chips so it stays two rows on a phone */
 var tightCss = document.createElement("style");
-tightCss.textContent = "#w2nav.tight{gap:4px;padding:4px}#w2nav.tight button{font-size:11px;padding:0 8px;min-height:32px;border-radius:9px}";
+tightCss.textContent = "#w2nav.tight{gap:4px;padding:4px 4px 4px 44px}#w2nav.tight button{font-size:11px;padding:0 8px;min-height:32px;border-radius:9px}@media (max-width:379px){#w2nav.tight button{font-size:10.5px;padding:0 7px}}";
 document.head.appendChild(tightCss);
 /* the physics lab now holds six benches: on a phone the chip strip wraps into two rows
    and the action pill is lifted above it, so none of the benches hides off the strip */
